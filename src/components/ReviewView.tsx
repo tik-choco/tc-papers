@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks'
 import { ArrowLeft, Check, Copy, ExternalLink, RotateCw, Trash2, X } from 'lucide-preact'
 import type { Paper, ReviewResult } from '../types'
 import { getPdf } from '../lib/pdf'
-import { DECISION_BANDS, scoreReview, type ScoreBreakdown } from '../lib/score'
+import { CRITERIA, DECISION_BANDS, scoreReview, type ScoreBreakdown } from '../lib/score'
 import type { Copy as CopyText } from '../copy'
 import { ProgressView } from './ProgressView'
 import { MathText } from './MathText'
@@ -25,21 +25,22 @@ function capReasons(score: ScoreBreakdown, t: CopyText) {
   return score.caps.map(cap => cap === 'unsound' ? t.capUnsound(fmt(score.criteria.find(c => c.id === 'soundness')!.adjusted)) : t.capFatal)
 }
 
-function toMarkdown(paper: Paper, r: ReviewResult, score: ScoreBreakdown, t: CopyText) {
+function toMarkdown(paper: Paper, r: ReviewResult, score: ScoreBreakdown | null, t: CopyText) {
   const list = (items: string[]) => items.map(item => '- ' + item).join('\n')
-  const { min, max } = bandOf(score)
-  const present = score.structure.filter(s => s.present).length
+  const { min, max } = score ? bandOf(score) : { min: 0, max: null }
+  const present = score?.structure.filter(s => s.present).length ?? 0
   return [
-    `# ${paper.title}`, '', `**${t.score}: ${score.total}/100 (${t.decisions[score.decision]})** · ${t.confidence} ${pct(score.confidence)}%`, '',
+    `# ${paper.title}`, '',
+    ...(score ? [`**${t.score}: ${score.total}/100 (${t.decisions[score.decision]})** · ${t.confidence} ${pct(score.confidence)}%`, ''] : []),
     ...(r.overall ? [`## ${t.overall}`, r.overall, ''] : []),
-    `## ${t.grounds}`, '',
-    `| ${t.cols.criterion} | ${t.cols.raw} | ${t.cols.verified} | ${t.cols.adjusted} | ${t.cols.weight} | ${t.cols.points} |`, '|---|---|---|---|---|---|',
-    ...score.criteria.map(c => `| ${t.criteria[c.id]} | ${c.raw} | ${c.verified}/${c.quotes} | ${fmt(c.adjusted)} | ${pct(c.weight)}% | ${fmt(c.points)} |`),
-    `| ${t.structureRow(present, score.structure.length)} | | | | 10% | ${fmt(score.structurePoints)} |`,
-    `| **${t.subtotal}** | | | | | **${fmt(score.uncapped)}** |`, '',
-    ...capReasons(score, t).map(reason => '- ' + reason),
-    '- ' + t.band(score.total, min, max, t.decisions[score.decision]), '',
-    ...score.criteria.flatMap(c => r.criteria[c.id].rationale ? [`**${t.criteria[c.id]}**: ${r.criteria[c.id].rationale}`, ''] : []),
+    ...(score ? [`## ${t.grounds}`, '',
+      `| ${t.cols.criterion} | ${t.cols.raw} | ${t.cols.verified} | ${t.cols.adjusted} | ${t.cols.weight} | ${t.cols.points} |`, '|---|---|---|---|---|---|',
+      ...score.criteria.map(c => `| ${t.criteria[c.id]} | ${c.raw} | ${c.verified}/${c.quotes} | ${fmt(c.adjusted)} | ${pct(c.weight)}% | ${fmt(c.points)} |`),
+      `| ${t.structureRow(present, score.structure.length)} | | | | 10% | ${fmt(score.structurePoints)} |`,
+      `| **${t.subtotal}** | | | | | **${fmt(score.uncapped)}** |`, '',
+      ...capReasons(score, t).map(reason => '- ' + reason),
+      '- ' + t.band(score.total, min, max, t.decisions[score.decision]), ''] : []),
+    ...CRITERIA.flatMap(c => r.criteria[c.id].rationale ? [`**${t.criteria[c.id]}**: ${r.criteria[c.id].rationale}`, ''] : []),
     `## ${t.summary}`, r.summary, '', `## ${t.strengths}`, list(r.strengths), '', `## ${t.weaknesses}`, list(r.weaknesses), '',
     ...(r.fatalFlaws.length ? [`## ${t.fatalFlaws}`, list(r.fatalFlaws), ''] : []),
     ...(r.pathToAcceptance?.length ? [`## ${t.pathToAcceptance}`, r.pathToAcceptance.map((s, i) => `${i + 1}. ${s}`).join('\n'), ''] : []),
@@ -89,6 +90,7 @@ export function ReviewView({ paper, t, onBack, onMode, onRerun, onRemove }: { pa
   const [version, setVersion] = useState(0)
   useEffect(() => {
     let alive = true, objectUrl = ''
+    setText(null); setUrl('')
     getPdf(paper.id).then(stored => {
       if (!alive || !stored) return
       objectUrl = URL.createObjectURL(stored.blob)
@@ -110,7 +112,7 @@ export function ReviewView({ paper, t, onBack, onMode, onRerun, onRemove }: { pa
       <ModeTabs mode="review" t={t} onMode={onMode} />
       <div class="actions">
         {url && <a class="ghost" href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} />{t.open}</a>}
-        {r && score && <button class="ghost" onClick={() => { void navigator.clipboard.writeText(toMarkdown(paper, r, score, t)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }) }}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? t.copied : t.copyMd}</button>}
+        {r && <button class="ghost" onClick={() => { void navigator.clipboard.writeText(toMarkdown(paper, r, score, t)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }) }}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? t.copied : t.copyMd}</button>}
         {!unreviewed && <button class="ghost" disabled={busy} onClick={onRerun}><RotateCw size={15} />{paper.state === 'error' ? t.retry : paper.review ? t.rerun : t.startReview}</button>}
         <button class={`ghost danger ${confirming ? 'confirming' : ''}`} onClick={() => confirming ? onRemove() : setConfirming(true)} onBlur={() => setConfirming(false)}><Trash2 size={15} />{confirming ? t.confirmRemove : t.remove}</button>
       </div>
@@ -135,37 +137,38 @@ export function ReviewView({ paper, t, onBack, onMode, onRerun, onRemove }: { pa
       </select>
     </label>}
 
-    {r && score && <>
-      <section class="verdict">
+    {r && <>
+      {score && <section class="verdict">
         <ScoreBadge score={score} />
         <div>
           <strong>{t.decisions[score.decision]}</strong>
           <span class="muted">{t.confidence} {pct(score.confidence)}%</span>
           {score.caps.map(cap => <span class="cap">{t.caps[cap]}</span>)}
         </div>
-      </section>
+      </section>}
 
       {r.overall && <section class="overall"><h2>{t.overall}</h2><p><MathText text={r.overall} /></p></section>}
 
-      <Grounds score={score} t={t} />
+      {score && <Grounds score={score} t={t} />}
 
       <section class="criteria">
         <h2>{t.rationale}</h2>
-        {score.criteria.map(c => {
-          const rating = r.criteria[c.id]
-          return <details key={c.id} open>
+        {CRITERIA.map(criterion => {
+          const rating = r.criteria[criterion.id]
+          const c = score?.criteria.find(item => item.id === criterion.id)
+          return <details key={criterion.id} open>
             <summary>
-              <span class="c-name">{t.criteria[c.id]} <small>{t.weight} {pct(c.weight)}%</small></span>
-              <span class="bar"><span style={{ width: `${(c.adjusted - 1) / 4 * 100}%` }} /></span>
-              <span class="c-score">{fmt(c.adjusted)}<small>{c.raw !== c.adjusted ? ` (${c.raw})` : ''}</small></span>
+              <span class="c-name">{t.criteria[criterion.id]} <small>{t.weight} {pct(criterion.weight)}%</small></span>
+              {c && <span class="bar"><span style={{ width: `${(c.adjusted - 1) / 4 * 100}%` }} /></span>}
+              <span class="c-score">{c ? <>{fmt(c.adjusted)}<small>{c.raw !== c.adjusted ? ` (${c.raw})` : ''}</small></> : rating.score}</span>
             </summary>
             {rating.rationale && <p><MathText text={rating.rationale} /></p>}
-            {rating.evidence.length > 0 && <ul class="evidence">{rating.evidence.map((e, i) => <li key={i} class={c.checks[i] ? 'ok' : 'ng'} title={c.checks[i] ? t.verified : t.unverified}>
-              {c.checks[i] ? <Check size={13} /> : <X size={13} />}<q>{e.quote}</q>{e.page && <small> p.{e.page}</small>}
+            {rating.evidence.length > 0 && <ul class="evidence">{rating.evidence.map((e, i) => <li key={i} class={c ? c.checks[i] ? 'ok' : 'ng' : undefined} title={c ? c.checks[i] ? t.verified : t.unverified : undefined}>
+              {c && (c.checks[i] ? <Check size={13} /> : <X size={13} />)}<q>{e.quote}</q>{e.page && <small> p.{e.page}</small>}
             </li>)}</ul>}
           </details>
         })}
-        <p class="formula muted"><strong>{t.howScored}:</strong> {t.formula}</p>
+        {score && <p class="formula muted"><strong>{t.howScored}:</strong> {t.formula}</p>}
       </section>
 
       {r.summary && <section><h2>{t.summary}</h2><p><MathText text={r.summary} /></p></section>}
@@ -183,7 +186,7 @@ export function ReviewView({ paper, t, onBack, onMode, onRerun, onRemove }: { pa
         </li>)}
       </ul></section>}
       {r.questions.length > 0 && <section><h2>{t.questions}</h2><ul>{r.questions.map(item => <li><MathText text={item} /></li>)}</ul></section>}
-      <section><h2>{t.structure}</h2><ul class="checks">{score.structure.map(s => <li class={s.present ? 'ok' : 'ng'}>{s.present ? <Check size={13} /> : <X size={13} />}{t.structureLabels[s.id]}</li>)}</ul></section>
+      {score && <section><h2>{t.structure}</h2><ul class="checks">{score.structure.map(s => <li class={s.present ? 'ok' : 'ng'}>{s.present ? <Check size={13} /> : <X size={13} />}{t.structureLabels[s.id]}</li>)}</ul></section>}
       <p class="muted small saved">{t.savedNote} {t.historyNote}</p>
     </>}
   </article>

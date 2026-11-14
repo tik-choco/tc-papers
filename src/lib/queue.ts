@@ -51,7 +51,8 @@ export async function processPaper(paper: Paper, locale: Locale): Promise<void> 
       }
     }
     // Reviews start only when asked for; the paper may be read in understanding mode alone.
-    if (loadPapers().find(p => p.id === id)?.scanOnly) { patchPaper(id, { state: 'scanned', progress: undefined, error: undefined }); return }
+    const scannedPaper = loadPapers().find(p => p.id === id)
+    if (scannedPaper?.scanOnly) { patchPaper(id, { state: scannedPaper.review ? 'done' : 'scanned', progress: undefined, error: undefined }); return }
     if (!aiConfigured('review')) { patchPaper(id, { state: 'queued', progress: undefined, error: 'AI_NOT_CONFIGURED' }); return }
     patchPaper(id, { state: 'reviewing', progress: { step: 'send', chars: text.length, startedAt }, error: undefined })
     let lastWrite = 0
@@ -68,6 +69,10 @@ export async function processPaper(paper: Paper, locale: Locale): Promise<void> 
     patchPaper(id, { state: 'done', review, history, score: { total, decision, version }, progress: undefined, error: undefined, ...(review.title && title === paper.name.replace(/\.pdf$/i, '') ? { title: review.title } : {}) })
   } catch (error) {
     const code = error instanceof Error ? error.message : String(error)
+    if (code === 'PDF_MISSING' && await getPdf(id).catch(() => undefined)) {
+      patchPaper(id, { state: 'queued', progress: undefined, error: undefined })
+      return
+    }
     patchPaper(id, { state: 'error', progress: undefined, error: code || 'UNKNOWN' })
   }
 }

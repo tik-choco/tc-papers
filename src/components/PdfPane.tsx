@@ -55,10 +55,19 @@ export function PdfPane({ paperId, target, onSelect, t }: { paperId: string; tar
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
   const [base, setBase] = useState<Size | null>(null)
   const [failed, setFailed] = useState(false)
+  const [pdfRevision, setPdfRevision] = useState(0)
   const [width, setWidth] = useState(0)
   const [zoom, setZoom] = useState(2)
   const [current, setCurrent] = useState(1)
   const scroller = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const onPdfChanged = (event: Event) => {
+      if ((event as CustomEvent<{ id?: string }>).detail?.id === paperId) setPdfRevision(value => value + 1)
+    }
+    window.addEventListener('tc-papers:pdf-changed', onPdfChanged)
+    return () => window.removeEventListener('tc-papers:pdf-changed', onPdfChanged)
+  }, [paperId])
 
   useEffect(() => {
     let alive = true
@@ -76,7 +85,7 @@ export function PdfPane({ paperId, target, onSelect, t }: { paperId: string; tar
       setBase({ w: first.width, h: first.height }); setDoc(loaded)
     })().catch(() => { if (alive) setFailed(true) })
     return () => { alive = false; destroy() }
-  }, [paperId])
+  }, [paperId, pdfRevision])
 
   useEffect(() => {
     const el = scroller.current

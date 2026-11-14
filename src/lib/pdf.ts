@@ -13,18 +13,19 @@ export const MIN_PAGE_CHARS = 40
 
 async function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('tc-papers:pdfs-v1', 2)
+    const request = indexedDB.open('tc-papers:pdfs-v1', 3)
     request.onupgradeneeded = () => {
       const db = request.result
       if (!db.objectStoreNames.contains('pdfs')) db.createObjectStore('pdfs', { keyPath: 'id' })
       // Kept apart from the PDF blob so saving a page never rewrites the file.
       if (!db.objectStoreNames.contains('scans')) db.createObjectStore('scans', { keyPath: 'id' })
+      if (!db.objectStoreNames.contains('vaultParts')) db.createObjectStore('vaultParts', { keyPath: 'id' })
     }
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(new Error('PDF_STORAGE'))
   })
 }
-async function transaction<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>, name: 'pdfs' | 'scans' = 'pdfs'): Promise<T> {
+async function transaction<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>, name: 'pdfs' | 'scans' | 'vaultParts' = 'pdfs'): Promise<T> {
   let db: IDBDatabase
   try { db = await database() } catch { throw new Error('PDF_STORAGE') }
   return new Promise((resolve, reject) => {
@@ -35,7 +36,27 @@ async function transaction<T>(mode: IDBTransactionMode, action: (store: IDBObjec
   })
 }
 export async function storePdf(pdf: StoredPdf): Promise<void> { await transaction('readwrite', store => store.put(pdf)) }
+/** Preserve any cache written while an immutable PDF part was being fetched. */
+export async function storeRestoredPdf(pdf: StoredPdf): Promise<void> {
+  const db = await database()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('pdfs', 'readwrite'), store = tx.objectStore('pdfs')
+    const request = store.get(pdf.id)
+    request.onsuccess = () => {
+      const current = request.result as StoredPdf | undefined
+      store.put({ ...pdf, text: current?.text ?? pdf.text })
+    }
+    tx.oncomplete = () => { db.close(); resolve() }
+    tx.onerror = tx.onabort = () => { db.close(); reject(new Error('PDF_STORAGE')) }
+  })
+}
 export function getPdf(id: string): Promise<StoredPdf | undefined> { return transaction('readonly', store => store.get(id)) }
+export function getVaultPart(id: string): Promise<{ id: string; bytes: Uint8Array } | undefined> {
+  return transaction('readonly', store => store.get(id), 'vaultParts')
+}
+export async function storeVaultPart(id: string, bytes: Uint8Array): Promise<void> {
+  await transaction('readwrite', store => store.put({ id, bytes: bytes.slice() }), 'vaultParts')
+}
 export async function deletePdf(id: string): Promise<void> {
   await transaction('readwrite', store => store.delete(id))
   await deleteScanCheckpoint(id)

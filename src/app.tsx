@@ -15,12 +15,13 @@ import { progressText } from './components/ProgressView'
 import { useTheme } from './hooks/useTheme'
 import { Onboarding } from './components/Onboarding'
 import { markOnboardingDone, shouldShowOnboarding } from './lib/onboarding'
+import { takeVaultLink } from './lib/vault/link'
 
 const hashParams = () => new URLSearchParams(location.hash.slice(1))
 const readHash = () => hashParams().get('paper') || ''
 const readMode = (): Mode => hashParams().get('mode') === 'study' ? 'study' : 'review'
 
-export function App() {
+export function App({ initialVaultCode = null }: { initialVaultCode?: string | null }) {
   const [locale] = useState(detectLocale)
   const t = COPY[locale]
   const [papers, setPapers] = useState(loadPapers)
@@ -28,7 +29,10 @@ export function App() {
   const [mode, setMode] = useState(readMode)
   const [picker, setPicker] = useState(false)
   const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null)
-  const [settings, setSettings] = useState(false)
+  const [settings, setSettings] = useState(Boolean(initialVaultCode))
+  const [pendingVaultCode, setPendingVaultCode] = useState(initialVaultCode)
+  const [linkSettings, setLinkSettings] = useState(Boolean(initialVaultCode))
+  const [settingsVersion, setSettingsVersion] = useState(0)
   // First-run wizard: shown once on a fresh install, re-openable from settings. Closing it (any path) marks it done.
   const [onboarding, setOnboarding] = useState(shouldShowOnboarding)
   const [dragging, setDragging] = useState(false)
@@ -42,7 +46,11 @@ export function App() {
   useEffect(() => { document.documentElement.lang = locale }, [locale])
   useEffect(() => subscribePapers(() => setPapers(loadPapers())), [])
   useEffect(() => {
-    const onHash = () => { setSelectedId(readHash()); setMode(readMode()) }
+    const onHash = () => {
+      const code = takeVaultLink()
+      if (code) { setPendingVaultCode(code); setLinkSettings(true); setSettingsVersion(n => n + 1); setSettings(true) }
+      setSelectedId(readHash()); setMode(readMode())
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -164,8 +172,10 @@ export function App() {
     {dragging && <div class="drop-overlay"><FileUp size={40} strokeWidth={1.5} /><strong>{t.drop}</strong></div>}
     {notice && <div class="toast" role="alert"><span>{notice}</span><button class="icon" aria-label={t.close} onClick={() => setNotice('')}><X size={15} /></button></div>}
     {picker && <ViewerPicker t={t} onPick={importFromViewer} onClose={() => setPicker(false)} />}
-    {settings && <AiSettings locale={locale} network={network} onClose={() => setSettings(false)}
-      onSetup={() => { setSettings(false); setOnboarding(true) }} />}
-    {onboarding && <Onboarding t={t} locale={locale} onClose={closeOnboarding} />}
+    {settings && <AiSettings key={settingsVersion} locale={locale} network={network} pendingVaultCode={pendingVaultCode}
+      onResolveVaultLink={() => setPendingVaultCode(null)}
+      onClose={() => { setSettings(false); setLinkSettings(false) }}
+      onSetup={() => { setSettings(false); setLinkSettings(false); setOnboarding(true) }} />}
+    {onboarding && !(settings && linkSettings) && <Onboarding t={t} locale={locale} onClose={closeOnboarding} />}
   </div>
 }

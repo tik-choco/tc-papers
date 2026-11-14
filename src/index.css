@@ -144,6 +144,9 @@ main { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 4rem }
 .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem }
 .modal-head h2 { font-size: 1.1rem }
 .mistai-settings > .muted { margin-bottom: .75rem }
+.vault-section { --mv-fg: var(--text); --mv-muted: var(--muted); --mv-border: var(--border); --mv-accent: var(--primary); --mv-bg: var(--surface); margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border) }
+.vault-section .mv-panel { color-scheme: inherit }
+.vault-link-confirm { margin-bottom: 1rem }
 .ob-card.ob-setup { width: min(780px, 100%) }
 .ob-setup .mistai-settings { width: 100%; max-height: none; padding: 0; box-shadow: none }
 .modal-foot { display: flex; justify-content: flex-end; margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--border) }

@@ -2,8 +2,10 @@ import { render } from 'preact'
 import { App } from './app'
 import './index.css'
 import { startPapersBackupPublisher } from './lib/papersBackupPublisher'
+import { takeVaultLink } from './lib/vault/link'
 
-render(<App />, document.getElementById('app')!)
+const initialVaultCode = takeVaultLink()
+render(<App initialVaultCode={initialVaultCode} />, document.getElementById('app')!)
 
 // Mirror every review change into tc-storage's drive (encrypted, debounced).
 startPapersBackupPublisher()
