@@ -5,7 +5,7 @@ import { mistSignalingConfig } from './mistSignaling'
 export const NETWORK_NODE_KEY = 'tc-papers:network-node-v1'
 export const createNetworkNode = createSharedNodeScope(id => new MistNode(id, mistSignalingConfig()))
 export const rooms = createRoomConsumers(createNetworkNode, {
-  nodeIdStorageKey: NETWORK_NODE_KEY, providerWaitTimeoutMs: 20_000, requestTimeoutMs: 180_000,
+  nodeIdStorageKey: NETWORK_NODE_KEY, providerWaitTimeoutMs: 20_000, requestTimeoutMs: 180_000, retry: true,
 })
 
 let storageReady: Promise<void> | null = null
