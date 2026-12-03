@@ -70,7 +70,7 @@ it('reports an unreachable service', async () => {
   await expect(suggestReading(study, focus)).resolves.toEqual({ error: 'connection' })
 })
 
-it('reports a missing model from mistl', async () => {
+it('reports a missing route or model from mistl', async () => {
   configure()
   fetchMock.mockResolvedValue(Response.json({ error: { code: 'model_not_found' } }, { status: 404 }))
   await expect(suggestReading(study, focus)).resolves.toEqual({ error: 'model' })
@@ -90,7 +90,7 @@ it('shows a localized fallback and opens a suggested section after retrying', as
   const host = document.createElement('div')
   const onSelect = vi.fn()
   try {
-    render(h(ReadingSuggestion, { study, focus, locale: 'en', onSelect }), host)
+    render(h(ReadingSuggestion, { study, focus, locale: 'zh', onSelect }), host)
     expect(host.querySelector('button')?.textContent).toBe('推荐下一处阅读内容')
     expect(fetchMock).not.toHaveBeenCalled()
     await act(async () => { host.querySelector('button')!.click() })
@@ -101,6 +101,47 @@ it('shows a localized fallback and opens a suggested section after retrying', as
     const suggestion = host.querySelector<HTMLButtonElement>('[role="status"] button')
     suggestion!.click()
     expect(onSelect).toHaveBeenCalledWith(results.id)
+  } finally {
+    render(null, host)
+    vi.restoreAllMocks()
+  }
+})
+
+it.each([
+  { locale: 'en', browser: 'zh-TW', suffix: '', settings: 'Next reading suggestion', room: 'provider shares the selected System One model', timeout: 'timed out', retry: 'try again', guide: 'Reading suggestions guide' },
+  { locale: 'ja', browser: 'zh-CN', suffix: '.ja', settings: '次に読む箇所の提案', room: 'System One 対応モデルを共有', timeout: 'タイムアウト', retry: 'もう一度', guide: '次に読む箇所の提案ガイド' },
+  { locale: 'zh', browser: 'zh-CN', suffix: '.zh', settings: '下一处阅读建议', room: '共享了所选的 System One 模型', timeout: '超时', retry: '重试', guide: '阅读建议指南' },
+  { locale: 'zh', browser: 'zh-TW', suffix: '.zh', settings: '下一處閱讀建議', room: '分享所選的 System One 模型', timeout: '逾時', retry: '重試', guide: '閱讀建議指南' },
+] as const)('shows localized 404 and timeout help for $locale ($browser)', async ({ locale, browser, suffix, settings, room, timeout, retry, guide }) => {
+  configure()
+  const controller = new AbortController()
+  vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
+  fetchMock.mockResolvedValueOnce(Response.json({}, { status: 404 })).mockImplementationOnce(async (_url, init) => {
+    controller.abort(new DOMException('Request timed out', 'TimeoutError'))
+    init?.signal?.throwIfAborted()
+    throw new Error('Expected the decision request to have an abort signal')
+  })
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue(browser)
+  const host = document.createElement('div')
+  const status = () => host.querySelector('[role="status"]')
+  const expectGuide = () => {
+    const link = status()?.querySelector('a')
+    expect(link?.textContent).toBe(guide)
+    expect(link?.getAttribute('href')).toBe(`https://github.com/tik-choco/tc-papers/blob/main/docs/reading-suggestions${suffix}.md`)
+  }
+
+  try {
+    render(h(ReadingSuggestion, { study, focus, locale, onSelect: vi.fn() }), host)
+    await act(async () => { host.querySelector('button')!.click() })
+    await vi.waitFor(() => expect(status()?.textContent).toContain(settings))
+    expect(status()?.textContent).toContain('/v1')
+    expect(status()?.textContent).toContain(room)
+    expectGuide()
+
+    await act(async () => { host.querySelector('button')!.click() })
+    await vi.waitFor(() => expect(status()?.textContent).toContain(timeout))
+    expect(status()?.textContent).toContain(retry)
+    expectGuide()
   } finally {
     render(null, host)
     vi.restoreAllMocks()

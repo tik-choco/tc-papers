@@ -5,19 +5,21 @@ import { sharedConfig } from './ai'
 import { loadAiPreferences } from './aiPreferences'
 import { rooms } from './mist'
 
-export type SuggestionError = 'configure' | 'connection' | 'model' | 'access' | 'invalid' | 'unavailable'
+export type SuggestionError = 'configure' | 'connection' | 'timeout' | 'model' | 'access' | 'invalid' | 'unavailable'
 
 type Suggestion = { node: StoryNode } | { error: SuggestionError }
 
 function failure(error: unknown): SuggestionError {
+  if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) return 'timeout'
   if (!(error instanceof MistaiError)) return 'unavailable'
   switch (error.code) {
     case 'UPSTREAM_REQUEST_FAILED':
     case 'JOIN_FAILED':
     case 'PROVIDER_NOT_FOUND':
     case 'PROVIDER_DISCONNECTED':
-    case 'REQUEST_TIMEOUT':
       return 'connection'
+    case 'REQUEST_TIMEOUT':
+      return 'timeout'
     case 'UNSUPPORTED_PATH':
     case 'UNSUPPORTED_SERVICE':
     case 'MODEL_NOT_SHARED':
@@ -52,6 +54,7 @@ export async function suggestReading(study: Study, focus: StoryNode): Promise<Su
   const options = new Map(candidates.map((node, i) => [`section_${i + 1}`, node]))
   const describe = (node: StoryNode) => `${node.kind}: ${node.label.slice(0, 200)} — ${node.summary.slice(0, 500)}`
 
+  const signal = providerKind(target) === 'room' ? undefined : AbortSignal.timeout(20_000)
   try {
     const response = await requestDecision(target, {
       state: { thesis: study.thesis.slice(0, 500), currentSection: describe(focus) },
@@ -62,11 +65,12 @@ export async function suggestReading(study: Study, focus: StoryNode): Promise<Su
           criteria: Object.fromEntries([...options].map(([key, node]) => [key, describe(node)])),
         },
       },
-    }, { rooms, signal: AbortSignal.timeout(20_000) })
+    }, { rooms, signal })
+    signal?.throwIfAborted()
     const answer = response.answers.next
     const node = answer?.type === 'choice' ? options.get(answer.choice) : undefined
     return node ? { node } : { error: 'invalid' }
   } catch (error) {
-    return { error: failure(error) }
+    return { error: signal?.aborted ? 'timeout' : failure(error) }
   }
 }
