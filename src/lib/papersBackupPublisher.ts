@@ -1,6 +1,6 @@
 // Cross-app backup publisher. Continuously and automatically publishes a
 // JSON snapshot of user papers' review data (lib/store.ts's `tc-papers:reviews-v1`)
-// onto the shared bus (lib/sharedBus.ts) under topic "papers-backup", so
+// onto the shared bus under topic "papers-backup", so
 // tc-storage's drive (the sibling app, same origin in production) shows
 // tc-papers' data as a file without any user action. See
 // protocol/docs/data-contracts/docs/SHARED_BUS.md for the shared-bus
@@ -38,11 +38,13 @@
 // must never break the app.
 
 import { loadPapers, subscribePapers } from "./store";
-import { publishShared } from "./sharedBus";
+import { bytesToBase64 } from "@tik-choco/mistai";
+import { createSharedBus } from "@tik-choco/mistseed/bus";
 import { storage_add } from "@tik-choco/mistlib-web";
 import { ensureMistStorage } from "./mist";
 import type { Paper } from "../types";
 
+const sharedBus = createSharedBus("tc-papers");
 const TOPIC = "papers-backup";
 const STATE_KEY = "tc-papers:backup-publish-state-v1";
 const ITEM_ID = "tc-papers-backup";
@@ -53,21 +55,6 @@ const INITIAL_DELAY_MS = 5000; // must not block boot
 // Fixed storage_add namespace for all tc-papers shared-bus payloads
 // (backups etc), mirroring tc-books's mistClient.ts SHARED_STORAGE_NAME.
 const SHARED_STORAGE_NAME = "tc-shared";
-
-// --- Small base64/hex encoding helpers -------------------------------------
-// Inlined (rather than a shared crypto/cryptoEncoding.ts, which tc-papers
-// doesn't have) since papersBackupPublisher.ts is the only interop file that
-// needs them. Copied verbatim from tc-town/src/crypto/cryptoEncoding.ts.
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let binary = "";
-  const chunkSize = 0x8000;
-  for (let index = 0; index < bytes.length; index += chunkSize) {
-    const chunk = bytes.slice(index, index + chunkSize);
-    binary += String.fromCharCode(...chunk);
-  }
-  return btoa(binary);
-}
 
 function hex(bytes: Uint8Array): string {
   return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -197,7 +184,7 @@ async function publishBundleUnsafe(): Promise<void> {
     },
   };
 
-  publishShared(TOPIC, "", meta as unknown as Record<string, unknown>);
+  sharedBus.publish(TOPIC, "", meta as unknown as Record<string, unknown>);
 
   // Only recorded after every step above succeeded, so a failure anywhere
   // (network, storage_add, quota) leaves the old signature in place and the

@@ -12,8 +12,7 @@ import type { Paper } from '../types'
 // so starting it more than once per file would leak listeners across tests
 // and double-count later publishes.
 
-const mocks = vi.hoisted(() => ({ publishShared: vi.fn(), storage_add: vi.fn(async () => 'cid-1') }))
-vi.mock('./sharedBus', () => ({ publishShared: mocks.publishShared }))
+const mocks = vi.hoisted(() => ({ storage_add: vi.fn(async () => 'cid-1') }))
 vi.mock('@tik-choco/mistlib-web', () => ({ storage_add: mocks.storage_add }))
 vi.mock('./mist', () => ({ ensureMistStorage: async () => {} }))
 
@@ -41,12 +40,11 @@ describe('startPapersBackupPublisher', () => {
     startPapersBackupPublisher() // idempotent — must not double-schedule
 
     await waitForCalls(1)
-    expect(mocks.publishShared).toHaveBeenCalledTimes(1)
-    const [topic, cid, meta] = mocks.publishShared.mock.calls[0] as [string, string, Record<string, unknown>]
-    expect(topic).toBe('papers-backup')
-    expect(cid).toBe('')
-    expect((meta.item as { id: string }).id).toBe('tc-papers-backup')
-    expect((meta.item as { name: string }).name).toBe('tc-papers-backup.json')
+    expect(JSON.parse(localStorage.getItem('tc-shared-papers-backup-v1') ?? 'null')).toMatchObject({
+      cid: '',
+      from: 'tc-papers',
+      meta: { item: { id: 'tc-papers-backup', name: 'tc-papers-backup.json' } },
+    })
 
     // Adding the sample leaves the user backup unchanged.
     setPapers([paper({ state: 'reviewing' }), paper({ id: 'c'.repeat(64), sample: true })])
