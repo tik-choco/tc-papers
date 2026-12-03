@@ -13,7 +13,7 @@ export function detectLocale(): Locale {
 export const COPY = {
   ja: {
     sample: { try: 'サンプル論文を試す', first: '先にサンプル論文を試す', label: 'サンプル', loading: 'サンプルを読み込み中…', error: 'サンプル論文を読み込めませんでした。' },
-    drop: 'PDF をドロップして追加', choose: 'ファイルを選択', limit: '1 ファイル 50 MB まで',
+    drop: 'PDF をドロップして追加', choose: 'ファイルを選択', choosePdf: 'PDF ファイルを選択', limit: '1 ファイル 50 MB まで',
     replacePdf: 'PDF を置き換える',
     settings: '設定', close: '閉じる', back: '一覧へ',
     states: { queued: '待機中', scanning: 'スキャン中', scanned: '未レビュー', reviewing: 'レビュー中', done: '完了', error: 'エラー' },
@@ -119,7 +119,7 @@ export const COPY = {
   },
   en: {
     sample: { try: 'Try a sample paper', first: 'Try a sample paper first', label: 'Sample', loading: 'Loading sample…', error: 'Could not load the sample paper.' },
-    drop: 'Drop PDFs here to add them', choose: 'Choose files', limit: 'Up to 50 MB per file',
+    drop: 'Drop PDFs here to add them', choose: 'Choose files', choosePdf: 'Choose PDF files', limit: 'Up to 50 MB per file',
     replacePdf: 'Replace PDF',
     settings: 'Settings', close: 'Close', back: 'All papers',
     states: { queued: 'Queued', scanning: 'Scanning', scanned: 'Not reviewed', reviewing: 'Reviewing', done: 'Done', error: 'Error' },
@@ -225,7 +225,7 @@ export const COPY = {
   },
   zh: {
     sample: { try: '试读示例论文', first: '先试读示例论文', label: '示例', loading: '正在加载示例…', error: '无法加载示例论文。' },
-    drop: '将 PDF 拖放到此处以添加', choose: '选择文件', limit: '每个文件最大 50 MB',
+    drop: '将 PDF 拖放到此处以添加', choose: '选择文件', choosePdf: '选择 PDF 文件', limit: '每个文件最大 50 MB',
     replacePdf: '替换 PDF',
     settings: '设置', close: '关闭', back: '所有论文',
     states: { queued: '排队中', scanning: '扫描中', scanned: '未评审', reviewing: '评审中', done: '已完成', error: '出错' },

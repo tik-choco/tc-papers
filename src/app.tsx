@@ -188,10 +188,11 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
           onRetry={() => void rerun(selected, true)} />}
       {selected && studying ? <StudyView key={selected.id} paper={selected} errorLabels={errorLabels} onSettings={openSettings} onSetup={() => setOnboarding(true)} t={t} locale={locale} toolbarSlot={toolbarSlot} onBack={() => select('')} onMode={m => select(selected.id, m)} />
         : selected ? <ReviewView key={selected.id} paper={selected} t={t} errorLabels={errorLabels} onSettings={openSettings} onOcrRetry={() => void rerun(selected, true)} onBack={() => select('')} onMode={m => select(selected.id, m)} onRerun={() => void rerun(selected, Boolean(selected.scanOnly && selected.ocrError && selected.state === 'error'))} onRemove={() => remove(selected)} /> : <>
-        <button class="dropzone" disabled={Boolean(importProgress)} onClick={() => fileRef.current?.click()}>
+        <button class={papers.length === 0 ? 'dropzone empty' : 'dropzone'} disabled={Boolean(importProgress)} onClick={() => fileRef.current?.click()}>
           <FileUp size={28} strokeWidth={1.5} />
-          <strong>{t.drop}</strong>
-          <span class="muted">{t.choose} · {t.limit}</span>
+          <strong class="dropzone-instruction">{t.drop}</strong>
+          <strong class="dropzone-picker">{t.choosePdf}</strong>
+          <span class="muted"><span class="dropzone-instruction">{t.choose} · </span>{t.limit}</span>
         </button>
         {importProgress && <p role="status">{importProgress}</p>}
         {importFailures.map((failure, i) => <PdfFailure key={i} failure={failure}
