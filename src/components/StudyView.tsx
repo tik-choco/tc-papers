@@ -253,6 +253,7 @@ export function StudyView({ paper, t, errorLabels, onSettings, onSetup, locale, 
     tree: {
       title: study ? `${t.study.tree} · ${t.study.asked(study.questions.length)}` : t.study.tree,
       body: study ? <section class="tree" ref={treeRef}>
+        {study.questions.length === 0 && <p class="muted panel-empty">{t.study.firstQuestion}</p>}
         <ul class="tree-root">
           {study.nodes.map(node => {
             const points = study.tree[node.id] || [], open = !collapsed.has(node.id)
@@ -266,7 +267,7 @@ export function StudyView({ paper, t, errorLabels, onSettings, onSetup, locale, 
             </li>
           })}
         </ul>
-      </section> : pending,
+      </section> : <p class="muted panel-empty">{t.study.beforeFirstQuestion}</p>,
     },
     ask: {
       title: t.study.panels.ask,
