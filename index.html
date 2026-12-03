@@ -18,6 +18,7 @@
       #startup p { margin: .5rem 0 }
       #startup button { padding: .5rem .75rem; border: 1px solid; border-radius: .5rem; font: inherit; cursor: pointer }
     </style>
+    <noscript><style>#startup-status { display: none }</style></noscript>
   </head>
   <body>
     <main id="startup">
@@ -25,6 +26,11 @@
       <p id="startup-intro">Review research PDFs. Explore the sample review and Understanding graph without uploading a file or setting up a connection.</p>
       <p id="startup-status" role="status">Loading the library…</p>
       <button id="startup-reload" type="button" hidden>Reload page</button>
+      <noscript>
+        <p lang="en">To open TC Papers, enable JavaScript in your browser and reload this page.</p>
+        <p lang="ja">TC Papers を開くには、ブラウザーで JavaScript を有効にして、このページを再読み込みしてください。</p>
+        <p lang="zh">要打开 TC Papers，请在浏览器中启用 JavaScript，然后重新加载此页面。</p>
+      </noscript>
     </main>
     <div id="app"></div>
     <script>
