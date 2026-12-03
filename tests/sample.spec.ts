@@ -96,3 +96,61 @@ test.describe('sample on a phone', () => {
     await expectNoHorizontalOverflow('Understanding')
   })
 })
+
+for (const { width, locale, sample, understand, action } of [
+  { width: 1440, locale: 'en-US', sample: 'Try a sample paper first', understand: 'Understand', action: 'Open your own PDF' },
+  { width: 390, locale: 'en-US', sample: 'Try a sample paper first', understand: 'Understand', action: 'Open your own PDF' },
+  { width: 390, locale: 'ja-JP', sample: '先にサンプル論文を試す', understand: '理解モード', action: '自分の PDF を開く' },
+  { width: 390, locale: 'zh-CN', sample: '先试读示例论文', understand: '理解模式', action: '打开自己的 PDF' },
+]) {
+  test.describe(`sample import at ${width}px in ${locale}`, () => {
+    test.use({ locale, viewport: { width, height: 844 } })
+
+    test('the picker keeps the sample on cancel and opens a selected PDF in Understanding', async ({ page, baseURL }) => {
+      const origin = new URL(baseURL!).origin
+      await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+      await page.routeWebSocket('**/*', ws => {
+        if (new URL(ws.url()).host === new URL(origin).host) ws.connectToServer()
+        else void ws.close()
+      })
+      await page.goto('/')
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('button', { name: sample, exact: true }).click()
+      await expect(dialog).toBeHidden()
+
+      const openPdf = page.getByRole('button', { name: action, exact: true })
+      const enterPicker = async () => {
+        await expect(openPdf).toBeVisible()
+        await page.getByRole('link', { name: 'TC Papers' }).focus()
+        for (let tab = 0; tab < 20; tab++) {
+          await page.keyboard.press('Tab')
+          if (await openPdf.evaluate(button => button === document.activeElement)) break
+        }
+        await expect(openPdf).toBeFocused()
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+        const chooser = page.waitForEvent('filechooser')
+        await page.keyboard.press('Enter')
+        return chooser
+      }
+
+      for (const mode of ['review', 'study']) {
+        if (mode === 'study') await page.getByRole('tab', { name: understand, exact: true }).click()
+        const sampleUrl = page.url()
+        const sampleTitle = await page.getByRole('heading', { level: 1 }).innerText()
+        const chooser = await enterPicker()
+        // An empty selection simulates dismissing the native picker in headless Chromium.
+        await chooser.setFiles([])
+        await expect(page).toHaveURL(sampleUrl)
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(sampleTitle)
+      }
+
+      const chooser = await enterPicker()
+      await chooser.setFiles({ name: 'visitor-paper.pdf', mimeType: 'application/pdf', buffer: pdfFixture() })
+      await expect(page.getByRole('heading', { name: 'Evidence in practice', exact: true })).toBeVisible()
+      await expect(page.getByRole('tab', { name: understand, exact: true })).toHaveAttribute('aria-selected', 'true')
+      await expect(page.locator('.pdf-page .textLayer span').first()).toBeAttached()
+      await expect(dialog).toBeHidden()
+      await expect(openPdf).toHaveCount(0)
+    })
+  })
+}

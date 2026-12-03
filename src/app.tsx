@@ -185,6 +185,7 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
       {/* Understanding mode renders its toolbar here, so the whole header is one slim row. */}
       {studying && <div class="topbar-slot" ref={setToolbarSlot} />}
       <div class="top-actions">
+        {selected?.sample && <button class="ghost" onClick={() => fileRef.current?.click()}>{t.sample.openPdf}</button>}
         <button class="icon" aria-label={theme === 'light' ? t.toDark : t.toLight} title={theme === 'light' ? t.toDark : t.toLight} onClick={toggleTheme}>{theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}</button>
         <button class="icon" aria-label={t.settings} title={t.settings} onClick={openSettings}><Settings2 size={18} /></button>
       </div>
