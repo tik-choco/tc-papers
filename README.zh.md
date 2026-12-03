@@ -19,6 +19,8 @@
 
 使用 tc 系列应用共享的 mistai 设置（任意 OpenAI 兼容 API，或 AI Network（P2P））。首次启动时会打开设置向导。导入 PDF 或使用需要配置连接的评审和理解功能时，也会打开设置向导。PDF 正文和页面图像会发送给你所选的 AI。
 
+[阅读建议的设置与故障排查](docs/reading-suggestions.zh.md)
+
 ## 开发
 
 ```sh

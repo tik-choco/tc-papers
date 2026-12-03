@@ -19,6 +19,8 @@ Live: https://tik-choco.github.io/tc-papers/
 
 Uses the shared mistai settings of the tc apps: any OpenAI-compatible API, or AI Network (P2P). The setup guide opens on first launch and reopens when you import a PDF or request a review or Understanding action that needs a connection. The PDF text and page images are sent to the AI you choose.
 
+Reading suggestions setup and troubleshooting ([English](docs/reading-suggestions.md) | [日本語](docs/reading-suggestions.ja.md) | [中文](docs/reading-suggestions.zh.md))
+
 ## Development
 
 The mistlib web wrapper is installed from npm as `@tik-choco/mistlib-web`.
