@@ -323,7 +323,8 @@ button.twisty:hover { color: var(--text); background: color-mix(in srgb, var(--t
 
 @media (max-width: 640px) {
   .two-col { grid-template-columns: 1fr }
-  .criteria summary { grid-template-columns: 1fr 3.5rem; row-gap: .3rem }
+  .criteria { overflow-wrap: anywhere }
+  .criteria summary { grid-template-columns: minmax(0, 1fr) 3.5rem; row-gap: .3rem }
   .criteria summary .bar { grid-column: 1 / -1; grid-row: 2 }
 }
 
@@ -392,7 +393,7 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; user-select:
   .workspace { flex-direction: column; gap: .75rem; height: auto !important }
   .ws-col { display: contents }
   .gap { display: none }
-  .panel { flex: none !important }
+  .panel { flex: none !important; max-width: 100% }
   .panel-head { cursor: default }
   .panel-head .grip { display: none }
   .panel-body { overflow: visible }

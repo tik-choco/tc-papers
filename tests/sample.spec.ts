@@ -68,3 +68,31 @@ test('a fresh visitor can open and remove the scored sample using only static as
   await expect(guide.getByRole('tab', { name: 'Connections', exact: true })).toBeVisible()
   expect(unexpected).toEqual([])
 })
+
+test.describe('sample on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('Review and Understanding fit the viewport', async ({ page }) => {
+    const expectNoHorizontalOverflow = async (view: string) => {
+      const { scrollWidth, clientWidth } = await page.evaluate(() => {
+        const root = document.scrollingElement!
+        return { scrollWidth: root.scrollWidth, clientWidth: root.clientWidth }
+      })
+      expect.soft(scrollWidth, view).toBeLessThanOrEqual(clientWidth)
+    }
+
+    await page.goto('/')
+    await page.getByRole('dialog', { name: 'First-time setup' })
+      .getByRole('button', { name: 'Try a sample paper first' }).click()
+    await page.getByRole('tab', { name: 'Review', exact: true }).click()
+    await expect(page.locator('.criteria .evidence .ok')).toHaveCount(6)
+    await expectNoHorizontalOverflow('Review')
+
+    await page.getByRole('tab', { name: 'Understand' }).click()
+    await expect(page.locator('.story-node').filter({ hasText: 'Recovering from a wrong turn' })).toBeVisible()
+    await expect(page.locator('.tree')).toContainText('Each scenario starts after the first incorrect shelf choice.')
+    await page.locator('.pdf-page').first().scrollIntoViewIfNeeded()
+    await expect(page.locator('.pdf-page .textLayer span').first()).toBeAttached()
+    await expectNoHorizontalOverflow('Understanding')
+  })
+})
