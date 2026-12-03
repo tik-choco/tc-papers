@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { FileUp, Library, Moon, Settings2, Sun, X } from 'lucide-preact'
 import type { Paper } from './types'
 import { AiFailure, failureMessage } from './components/AiFailure'
-import { AI_ERROR_COPY, COPY, PDF_ERROR_COPY, detectLocale, ZH_SAMPLE_COPY } from './copy'
+import { AI_ERROR_COPY, COPY, PDF_ERROR_COPY, detectLocale } from './copy'
 import { loadPapers, mutatePapers, patchPaper, subscribePapers } from './lib/store'
 import { deletePdf, getPdf, storePdf } from './lib/pdf'
 import { PdfFailure, type PdfImportFailure } from './components/PdfFailure'
@@ -28,9 +28,8 @@ const readMode = (): Mode => hashParams().get('mode') === 'study' ? 'study' : 'r
 
 export function App({ initialVaultCode = null }: { initialVaultCode?: string | null }) {
   const [locale] = useState(detectLocale)
-  const chinese = navigator.language.toLowerCase().startsWith('zh')
-  const t = chinese ? { ...COPY.en, sample: ZH_SAMPLE_COPY } : COPY[locale]
-  const errorLabels = AI_ERROR_COPY[chinese ? 'zh' : locale]
+  const t = COPY[locale]
+  const errorLabels = AI_ERROR_COPY[locale]
   const openSettings = () => { setOcrSettings(false); setSettings(true) }
   const openOcrSettings = () => { setOcrSettings(true); setSettings(true) }
   const [papers, setPapers] = useState(loadPapers)
@@ -196,7 +195,7 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
         </button>
         {importProgress && <p role="status">{importProgress}</p>}
         {importFailures.map((failure, i) => <PdfFailure key={i} failure={failure}
-          labels={PDF_ERROR_COPY[chinese ? 'zh' : locale]} actions={errorLabels} errors={t.errors} sample={t.sample} loadingSample={loadingSample}
+          labels={PDF_ERROR_COPY[locale]} actions={errorLabels} errors={t.errors} sample={t.sample} loadingSample={loadingSample}
           onChoose={() => fileRef.current?.click()} onSettings={openOcrSettings} onSample={() => void trySample()} />)}
         <button class="ghost from-viewer" disabled={Boolean(importProgress)} onClick={() => setPicker(true)}><Library size={15} />{t.viewer.pick}</button>
         {papers.length === 0 && !onboarding && !importFailures.length && !importProgress && <button class="ghost from-viewer" disabled={loadingSample} onClick={() => void trySample()}>{loadingSample ? t.sample.loading : t.sample.try}</button>}

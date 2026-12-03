@@ -103,7 +103,8 @@ export async function ocrPage(dataUrl: string, page: number): Promise<string> {
   return markdown
 }
 
-const LANGUAGE = { ja: 'Japanese', en: 'English' }
+// Review output keeps its existing language defaults independently of the UI.
+const LANGUAGE = { ja: 'Japanese', en: 'English', zh: 'English' }
 
 const REVIEW_SCHEMA = '{"title": string, "summary": string, "criteria": {"<criterion id>": {"score": number, "confidence": number, "rationale": string, "evidence": [{"page": number|null, "quote": string}]}}, "strengths": string[], "weaknesses": string[], "fatalFlaws": string[], "comments": [{"page": number|null, "section": string, "severity": "major"|"minor", "comment": string, "suggestion": string}], "questions": string[], "pathToAcceptance": string[], "overall": string}'
 

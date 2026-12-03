@@ -264,7 +264,7 @@ test.describe('localized review recovery', () => {
     }))
     await page.goto('/')
     await drop(page, [{ name: 'sparse.pdf', buffer: pdfFixture() }])
-    await startReview(page)
+    await page.getByRole('button', { name: '开始评审' }).click({ timeout: 30_000 })
     await expect(page.getByRole('alert')).toHaveText('AI 服务拒绝了您的凭据。 请在 AI 设置中检查密钥和访问权限。')
     const details = page.locator('.ai-failure details')
     await expect(details.locator('pre')).toBeHidden()

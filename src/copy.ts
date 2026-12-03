@@ -1,10 +1,13 @@
 import type { CriterionId, StoryKind } from './types'
 import type { Decision } from './lib/score'
 
-export type Locale = 'ja' | 'en'
+export type Locale = 'ja' | 'en' | 'zh'
 
 export function detectLocale(): Locale {
-  return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('ja') ? 'ja' : 'en'
+  const language = typeof navigator === 'undefined' ? '' : navigator.language.toLowerCase()
+  if (language.startsWith('ja')) return 'ja'
+  if (language.startsWith('zh')) return 'zh'
+  return 'en'
 }
 
 export const COPY = {
@@ -198,13 +201,103 @@ export const COPY = {
       back: 'Back', start: 'Get started', finish: 'Done',
     },
   },
+  zh: {
+    sample: { try: '试读示例论文', first: '先试读示例论文', label: '示例', loading: '正在加载示例…', error: '无法加载示例论文。' },
+    drop: '将 PDF 拖放到此处以添加', choose: '选择文件', limit: '每个文件最大 50 MB',
+    settings: '设置', close: '关闭', back: '所有论文',
+    states: { queued: '排队中', scanning: '扫描中', scanned: '未评审', reviewing: '评审中', done: '已完成', error: '出错' },
+    errors: {
+      AI_NOT_CONFIGURED: '尚未配置 AI 连接。在设置中选择连接后，评审将自动继续。',
+      NEEDS_OCR: '此 PDF 没有文本层。请在设置中选择支持图像输入的 OCR 模型进行扫描。',
+      AI_NO_TEXT: '没有找到可读取的文字。',
+      OCR_FAILED: 'OCR 失败。请在设置中为 OCR 选择支持图像输入的模型，然后重试。',
+      AI_INVALID_RESPONSE: '无法解析 AI 回复，请重试。',
+      PDF_MISSING: '找不到 PDF 文件，请重新拖放。',
+      PDF_READ_FAILED: '无法读取此 PDF。请检查文件是否损坏或受密码保护。',
+      PDF_INVALID: '这不是有效的 PDF 文件。', PDF_TOO_LARGE: '文件超过 50 MB。', PDF_STORAGE: '无法保存到浏览器存储。',
+      VIEWER_FILE_MISSING: '无法从 tc-pdf-viewer 读取此 PDF。请先在其中打开文件，再重新选择。',
+      UNKNOWN: '处理失败。',
+    } as Record<string, string>,
+    decisions: { 'strong-accept': '强烈建议接收', accept: '建议接收', borderline: '接收与拒绝之间', 'weak-reject': '倾向拒绝', reject: '建议拒绝' } as Record<Decision, string>,
+    criteria: { soundness: '技术可靠性', evidence: '实证力度', novelty: '新颖性', significance: '重要性', clarity: '清晰度', reproducibility: '可复现性' } as Record<CriterionId, string>,
+    structureLabels: { abstract: '摘要', method: '方法', results: '实验与结果', limitations: '局限性', references: '参考文献', artifacts: '公开代码或数据' } as Record<string, string>,
+    caps: { unsound: '技术可靠性偏低，上限为 40 分', fatal: '存在致命缺陷，上限为 45 分' },
+    score: '得分', confidence: '置信度', weight: '权重', evidence: '依据', verified: '已在原文中找到', unverified: '未在原文中找到',
+    summary: '摘要', strengths: '优点', weaknesses: '不足', questions: '给作者的问题', fatalFlaws: '致命缺陷', structure: '结构检查',
+    howScored: '评分方法', formula: '根据能在原文中核实的引文比例，将各项 1–5 分的评分向中间值（3 分）调整。加权平均分换算为 0–100 分后占 90%，结构检查占 10%。致命缺陷等情况会限制总分。',
+    pages: (scan: { pages: number; scannedPages: number; ocrPages: number; truncated: boolean }) => `${scan.pages} 页` + (scan.truncated ? `（仅评估前 ${scan.scannedPages} 页）` : '') + (scan.ocrPages ? ` · OCR ${scan.ocrPages} 页` : ''),
+    startReview: '开始评审', notReviewed: '尚未评审。也可以直接使用理解模式。', rerun: '重新评审', retry: '重试', open: '打开 PDF', remove: '删除', confirmRemove: '再次点击以删除', copyMd: '复制 Markdown', copied: '已复制',
+    duplicate: '此 PDF 已添加',
+    steps: { scan: '扫描正文', review: 'AI 评审', score: '评分' },
+    progress: {
+      queued: '正在排队（每次处理一篇论文）',
+      scan: (done?: number, total?: number) => total ? `正在提取第 ${done}/${total} 页的文字` : '正在打开 PDF',
+      ocr: (page?: number, total?: number) => `正在对第 ${page}/${total} 页进行 OCR（无文本层）`,
+      send: (chars?: number) => `已向 AI 发送 ${(chars || 0).toLocaleString()} 个字符，正在等待回复`,
+      generate: (chars?: number, field?: string) => `AI 正在撰写评审${field ? `：${field}` : ''} · 已收到 ${(chars || 0).toLocaleString()} 个字符`,
+      elapsed: (s: number) => `已用时 ${s < 60 ? `${s} 秒` : `${Math.floor(s / 60)} 分 ${s % 60} 秒`}`,
+    },
+    fields: { summary: '摘要', strengths: '优点', weaknesses: '不足', fatalFlaws: '致命缺陷', comments: '详细评语', questions: '给作者的问题', pathToAcceptance: '改进方向', overall: '总体评价' } as Record<string, string>,
+    grounds: '评分依据', groundsLead: '最终得分在本地计算。每项 AI 评分会根据能在原文中核实的引文比例进行调整。',
+    cols: { criterion: '评估项', raw: 'AI 评分', verified: '依据核实率', adjusted: '调整后', weight: '权重', points: '贡献分' },
+    structureRow: (n: number, total: number) => `结构检查（${n}/${total} 项）`, subtotal: '小计', finalScore: '最终得分',
+    capUnsound: (adjusted: string) => `技术可靠性调整后为 ${adjusted}（低于 2），总分上限为 40`, capFatal: '发现致命缺陷，总分上限为 45',
+    band: (total: number, min: number, max: number | null, label: string) => `${total} 分属于 ${min}${max === null ? ' 分及以上' : `–${max - 1} 分`}区间 → ${label}`,
+    adjustNote: '依据未在原文中找到时，评分最多向中间值（3 分）调整一半。高分和低分均适用。',
+    confidenceWhy: (self: number, verified: number) => `AI 自报置信度 ${self}% × 依据核实系数 ${verified}%`, truncatedNote: '仅评估了开头部分 ×0.85', ocrNote: '输入主要来自 OCR ×0.9',
+    rationale: '评分理由', overall: '总体评价', comments: '详细评语', suggestion: '改进建议', severity: { major: '重要', minor: '轻微' }, pathToAcceptance: '改进方向',
+    history: '评审历史', latest: '最新', historyNote: '重新评审后，之前的结果仍会保留。',
+    savedNote: '结果保存在此浏览器中，并自动备份至 tc-storage。',
+    toDark: '切换至深色主题', toLight: '切换至浅色主题',
+    study: {
+      tab: '理解模式', reviewTab: '评审',
+      lead: '将论文的脉络（背景 → 问题 → 方法 → 结果等）绘制为节点图。每次提问的答案都会以要点形式加入理解树，帮助你在阅读时逐步加深理解。',
+      build: '绘制论文脉络', building: '正在梳理论文脉络', rebuild: '重新绘制', confirmRebuild: '再次点击以重新绘制（将清空理解树）',
+      thinking: (chars: number) => `AI 正在思考 · 已收到 ${chars.toLocaleString()} 个字符`,
+      ask: '提问', askPlaceholder: '询问不清楚或想深入了解的内容', askAbout: (label: string) => `关于「${label}」提问（例如：为什么这个结论成立？）`,
+      selection: '所选文字', explainSelection: '用通俗的话解释这段内容',
+      followUps: '后续问题建议', tree: '理解树', thesis: '论文脉络',
+      asked: (n: number) => `${n} 个问题`, questionBadge: '由此问题添加',
+      selectHint: '选中文字即可针对该内容提问', zoomIn: '放大', zoomOut: '缩小',
+      notReady: '正文扫描完成后即可使用。', copy: '复制笔记',
+      toGraph: '返回图谱',
+      afterBuild: '绘制论文脉络后即可查看。',
+      panels: { pdf: 'PDF', graph: '论文脉络', focus: '所选节点', ask: '提问' },
+      panelLabels: { collapse: '折叠', expand: '展开', hide: '隐藏面板', maximize: '最大化（也可双击标题）', restore: '还原（Esc）', escHint: '可还原', dragHint: '拖动以移动（拖至上半部或下半部可堆叠，拖至左右边缘可分列）' },
+      showPanel: '显示面板', resetLayout: '重置布局', resetLayoutHint: '恢复默认的面板位置和大小',
+      language: '输出语言（图谱、理解树、答案）',
+      langMismatch: (from: string, to: string) => `当前笔记使用${from}。新答案将使用${to}。`,
+      translate: (to: string) => `翻译为${to}（保留理解树）`,
+      tidy: '整理', tidyHint: '合并重复内容，调整理解树中的位置和顺序（可撤销）', tidying: '正在整理理解树',
+      tidied: (n: number) => `已整理理解树（${n} 处改动）。`, tidyNone: '没有需要整理的内容。', undo: '撤销',
+      kinds: { background: '背景', problem: '问题', gap: '研究空白', claim: '主张', method: '方法', experiment: '实验', result: '结果', limitation: '局限性', implication: '意义', concept: '概念' } as Record<StoryKind, string>,
+    },
+    viewer: {
+      pick: '从 tc-pdf-viewer 中选择', title: 'tc-pdf-viewer 中的 PDF', search: '按文件名筛选', empty: 'tc-pdf-viewer 中暂无 PDF。',
+      unknown: '此站点尚未使用过 tc-pdf-viewer。请先在其中添加 PDF，再从这里选择。', open: '打开 tc-pdf-viewer',
+      note: '所选 PDF 将复制到 TC Papers，并在理解模式中打开。tc-pdf-viewer 中的文件保持原样。',
+    },
+    onboarding: {
+      label: '首次设置',
+      welcome: '欢迎使用 TC Papers！',
+      intro: 'TC Papers 帮助你借助 AI 阅读论文 PDF。「评审」从审稿人的角度给论文评分，「理解模式」将论文脉络绘制为图谱，你可以通过提问深入理解。PDF 和结果都保存在此浏览器中。',
+      introSetup: '只需设置 AI（LLM）连接。你可以随时在设置中进行修改，也可以跳过设置，直接添加 PDF。',
+      llmTitle: 'AI 连接（可选）',
+      doneTitle: '准备就绪！',
+      features: {
+        add: { name: '添加 PDF', text: '拖放或选择文件后，应用将自动扫描正文' },
+        review: { name: '评审', text: '点击「开始评审」后，AI 将评审论文、核实依据并给出 0–100 分的评分' },
+        study: { name: '理解模式', text: '论文脉络将绘制成节点图，每个答案都会加入理解树' },
+        ocr: { name: 'OCR', text: '使用支持图像输入的模型读取仅含图像的页面' },
+        viewer: { name: 'tc-pdf-viewer 集成', text: '导入 tc-pdf-viewer 中已有的 PDF' },
+        backup: { name: '备份', text: '结果将自动备份至 tc-storage' },
+      },
+      doneNote: '你可以随时在设置中重新打开此指南。',
+      back: '返回', start: '开始使用', finish: '完成',
+    },
+  },
 }
 export type Copy = typeof COPY.ja
-
-// The main interface falls back to English in Chinese, as before.
-export const ZH_SAMPLE_COPY: Copy['sample'] = {
-  try: '试读示例论文', first: '先试读示例论文', label: '示例', loading: '正在加载示例…', error: '无法加载示例论文。',
-}
 
 export const AI_ERROR_COPY = {
   en: {
@@ -246,7 +339,7 @@ export const AI_ERROR_COPY = {
       unknown: ['AI 请求失败。', '如需报告问题，请打开详情查看更多信息。'],
     },
   },
-} satisfies Record<Locale | 'zh', {
+} satisfies Record<Locale, {
   settings: string; retry: string; details: string
   kinds: Record<import('./lib/aiErrors').AiErrorKind, [string, string]>
 }>
@@ -288,7 +381,7 @@ export const PDF_ERROR_COPY = {
       unknown: '无法读取此 PDF。',
     },
   },
-} satisfies Record<Locale | 'zh', {
+} satisfies Record<Locale, {
   choose: string; unlock: string
   messages: Record<import('./lib/pdfErrors').PdfErrorKind, string>
 }>

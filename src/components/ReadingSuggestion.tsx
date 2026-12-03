@@ -5,7 +5,7 @@ import { suggestReading, type SuggestionError } from '../lib/readingSuggestion'
 import type { StoryNode, Study } from '../types'
 import { MathText } from './MathText'
 
-const COPY = {
+export const READING_SUGGESTION_COPY = {
   en: {
     ask: 'Suggest what to read next', loading: 'Finding the next section…', open: 'Read next',
     configure: 'Choose a System One model in settings.',
@@ -48,7 +48,7 @@ export function ReadingSuggestion({ study, focus, locale, onSelect }: {
   study: Study; focus: StoryNode; locale: Locale; onSelect: (id: string) => void
 }) {
   const lang = settingsLocale(locale)
-  const t = COPY[lang]
+  const t = READING_SUGGESTION_COPY[lang]
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<Awaited<ReturnType<typeof suggestReading>> | null>(null)
   const suggested = result && 'node' in result ? study.nodes.find(node => node.id === result.node.id) : undefined

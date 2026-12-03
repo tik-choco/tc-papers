@@ -29,7 +29,7 @@ export function loadStudyLang(locale: Locale): StudyLang {
   const browser = typeof navigator === 'undefined' ? '' : navigator.language.toLowerCase()
   if (browser.startsWith('zh')) return /-(tw|hk|mo|hant)/.test(browser) ? 'zh-Hant' : 'zh-Hans'
   if (browser.startsWith('ko')) return 'ko'
-  return locale
+  return locale === 'zh' ? 'zh-Hans' : locale
 }
 export function saveStudyLang(lang: StudyLang) { try { localStorage.setItem(LANG_KEY, lang) } catch { /* session only */ } }
 

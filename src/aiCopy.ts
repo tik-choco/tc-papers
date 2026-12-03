@@ -20,8 +20,7 @@ export const AI_COPY = {
   },
 } satisfies Record<LlmSettingsLocale, Record<string, string>>
 
-/** The rest of the app currently supports ja/en; AI settings also support both Chinese locales. */
 export function settingsLocale(locale: Locale): LlmSettingsLocale {
   const lang = navigator.language.toLowerCase()
-  return lang.startsWith('zh') ? /tw|hk|hant/.test(lang) ? 'zh-TW' : 'zh-CN' : locale
+  return lang.startsWith('zh') ? /tw|hk|hant/.test(lang) ? 'zh-TW' : 'zh-CN' : locale === 'zh' ? 'zh-CN' : locale
 }
