@@ -68,5 +68,5 @@ export function AiSettings({ locale, network, pendingVaultCode, onResolveVaultLi
       </div>}
       <div class="modal-foot"><button class="ghost" onClick={onSetup}><Sparkles size={15} />{t.reopen}</button></div>
     </>}
-    tasks={(['review', 'study', 'ocr'] as const).map(id => ({ id, label: t[id], reasoning: true }))} />
+    tasks={(['review', 'study', 'ocr', 'decision'] as const).map(id => ({ id, label: t[id], reasoning: id !== 'decision' }))} />
 }

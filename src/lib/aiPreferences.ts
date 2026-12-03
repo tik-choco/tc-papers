@@ -2,10 +2,10 @@ import { isModelRef, presetIdToRef, providerKind, roomIdFromBaseUrl, type Shared
 import type { LlmLocalSettings, ReasoningEffort, TaskModelV1 } from '@tik-choco/mistai/preact'
 
 export type AiTask = 'review' | 'study' | 'ocr'
-export type AiPreferences = LlmLocalSettings & { v: 2; tasks: Record<AiTask, TaskModelV1> }
+export type AiPreferences = LlmLocalSettings & { v: 2; tasks: Record<AiTask | 'decision', TaskModelV1> }
 export const AI_PREFERENCES_KEY = 'tc-papers:ai-v1'
 const CHANGE_EVENT = 'tc-papers:ai-changed'
-const TASKS: AiTask[] = ['review', 'study', 'ocr']
+const TASKS: (keyof AiPreferences['tasks'])[] = ['review', 'study', 'ocr', 'decision']
 const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
 const effort = (value: unknown): ReasoningEffort | undefined => EFFORTS.includes(value as string) ? value as ReasoningEffort : undefined
 
@@ -18,6 +18,8 @@ export function migrateAiPreferences(raw: Record<string, unknown>, config: Share
     if (raw.v === 2) {
       const task = value && typeof value === 'object' ? value as Partial<TaskModelV1> : {}
       tasks[key] = { ...(isModelRef(task.ref) ? { ref: task.ref } : {}), reasoningEffort: effort(task.reasoningEffort) ?? 'none' }
+    } else if (key === 'decision') {
+      tasks[key] = { reasoningEffort: 'none' }
     } else {
       // Understanding mode used the review assignment when it had no assignment of its own.
       const id = typeof value === 'string' && value ? value : key === 'study' && typeof previous.review === 'string' ? previous.review : ''

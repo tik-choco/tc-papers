@@ -426,3 +426,5 @@ kbd { display: inline-block; min-width: 1.6em; padding: .05rem .35rem; border: 1
 /* KaTeX formulas in model prose (MathText). */
 .math.display { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; margin: 0.35em 0; }
 .math .katex { font-size: 1.05em; }
+
+.reading-suggestion { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; margin-block: .5rem }

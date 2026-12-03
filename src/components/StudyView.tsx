@@ -11,6 +11,7 @@ import { StoryGraph, scrollWithin } from './StoryGraph'
 import { Workspace, type PanelDef } from './Workspace'
 import { defaultLayout, loadLayout, reveal, saveLayout, type PanelId, type StudyLayout } from '../lib/layout'
 import { PdfPane, type PdfSelection, type PdfTarget } from './PdfPane'
+import { ReadingSuggestion } from './ReadingSuggestion'
 import { MathText } from './MathText'
 
 export type Mode = 'review' | 'study'
@@ -241,6 +242,8 @@ export function StudyView({ paper, t, locale, toolbarSlot, onBack, onMode }: { p
         <h2><MathText text={focus.label} /></h2>
         <p><MathText text={focus.summary} /></p>
         {focus.pages.length > 0 && <p class="pages">{focus.pages.map(page => <button key={page} class="page-ref" onClick={() => jump(page)}>p.{page}</button>)}</p>}
+        {study.nodes.length > 1 && <ReadingSuggestion key={JSON.stringify([paper.id, study.createdAt, focus.id])}
+          study={study} focus={focus} locale={locale} onSelect={setSelected} />}
         {(study.tree[focus.id] || []).length > 0 && <div class="focus-points"><Points points={study.tree[focus.id]!} fresh={fresh.points} questions={questions} fold={fold} t={t} onPage={jump} /></div>}
       </section> : pending,
     },
