@@ -65,10 +65,11 @@ export function getScanCheckpoint(id: string): Promise<ScanCheckpoint | undefine
 export async function saveScanCheckpoint(checkpoint: ScanCheckpoint): Promise<void> { await transaction('readwrite', store => store.put(checkpoint), 'scans') }
 export async function deleteScanCheckpoint(id: string): Promise<void> { await transaction('readwrite', store => store.delete(id), 'scans') }
 
-/** Validates and hashes a dropped file. Parsing happens later in scanPdf. */
+/** Validates and hashes a file before parsing it. */
 export async function acceptPdf(file: File): Promise<StoredPdf> {
   if (file.size > MAX_PDF_SIZE) throw new Error('PDF_TOO_LARGE')
-  if (!file.size || (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf')) throw new Error('PDF_INVALID')
+  const pdfType = !file.type || file.type === 'application/pdf' || file.type === 'application/octet-stream'
+  if (!file.size || !pdfType || !/\.pdf$/i.test(file.name)) throw new Error('PDF_INVALID')
   const bytes = new Uint8Array(await file.arrayBuffer())
   if (!new TextDecoder().decode(bytes.subarray(0, 1024)).includes('%PDF-')) throw new Error('PDF_INVALID')
   const hash = await crypto.subtle.digest('SHA-256', bytes)
@@ -102,7 +103,7 @@ export interface ScanOptions {
 export async function scanPdf(blob: Blob, { ocr, onOcrError, onProgress, done = [], onPage }: ScanOptions = {}): Promise<{ text: string; title: string; scan: ScanInfo }> {
   const task = await openDocument(blob)
   try {
-    const doc = await task.promise.catch(() => { throw new Error('PDF_READ_FAILED') })
+    const doc = await task.promise
     const metadata = await doc.getMetadata().catch(() => null)
     const info = metadata?.info as { Title?: unknown } | undefined
     const rawTitle = typeof info?.Title === 'string' ? info.Title.trim().replace(/[\u0000-\u001f]/g, ' ') : ''
@@ -145,5 +146,5 @@ export async function scanPdf(blob: Blob, { ocr, onOcrError, onProgress, done = 
     const truncated = text.length > MAX_CHARS || doc.numPages > scannedPages
     text = text.slice(0, MAX_CHARS)
     return { text, title, scan: { pages: doc.numPages, scannedPages, ocrPages, ocrFailed, chars: text.length, truncated } }
-  } finally { await task.destroy() }
+  } finally { await task.destroy().catch(() => {}) }
 }

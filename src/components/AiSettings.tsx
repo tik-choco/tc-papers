@@ -31,8 +31,8 @@ export function useAiNetwork(settingsOpen: boolean) {
   return { config, preferences, localSettings, error }
 }
 
-export function AiSettings({ locale, network, pendingVaultCode, onResolveVaultLink, onClose, onSetup }: {
-  locale: Locale; network: ReturnType<typeof useAiNetwork>; pendingVaultCode: string | null
+export function AiSettings({ locale, network, openTasks, pendingVaultCode, onResolveVaultLink, onClose, onSetup }: {
+  locale: Locale; network: ReturnType<typeof useAiNetwork>; pendingVaultCode: string | null; openTasks: boolean
   onResolveVaultLink: () => void; onClose: () => void; onSetup: () => void
 }) {
   const lang = settingsLocale(locale), t = AI_COPY[lang]
@@ -49,7 +49,7 @@ export function AiSettings({ locale, network, pendingVaultCode, onResolveVaultLi
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
-  return <LlmSettings locale={lang} title={t.title} onClose={onClose} initialTab={pendingVaultCode ? 'sharing' : undefined}
+  return <LlmSettings locale={lang} title={t.title} onClose={onClose} initialTab={pendingVaultCode ? 'sharing' : openTasks ? 'tasks' : undefined}
     localSettings={network.localSettings}
     voice={{ tts: {} }}
     headerSection={<><p class="muted">{t.note}</p>{network.error && <p role="alert" class="error-text">{t.storageError}</p>}</>}

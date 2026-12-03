@@ -90,8 +90,8 @@ test('dropping a PDF scans it and reviews it on request with a locally computed 
   await page.getByRole('button', { name: 'All papers' }).click()
   await expect(page.locator('.papers .score-badge')).toHaveText('76')
   await drop(page, [{ name: 'copy.pdf', buffer: pdfFixture() }, { name: 'broken.pdf', buffer: Buffer.from('not a PDF') }])
-  await expect(page.getByRole('alert')).toContainText('Already added')
-  await expect(page.getByRole('alert')).toContainText('Not a valid PDF')
+  await expect(page.getByRole('alert').filter({ hasText: 'copy.pdf' })).toContainText('Already added')
+  await expect(page.getByRole('alert').filter({ hasText: 'broken.pdf' })).toContainText('Not a valid PDF')
   await expect(page.locator('.papers li')).toHaveCount(1)
   expect(bodies).toHaveLength(1)
 

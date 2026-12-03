@@ -250,3 +250,45 @@ export const AI_ERROR_COPY = {
   settings: string; retry: string; details: string
   kinds: Record<import('./lib/aiErrors').AiErrorKind, [string, string]>
 }>
+
+export const PDF_ERROR_COPY = {
+  en: {
+    choose: 'Choose another file',
+    unlock: 'Remove the password and try again',
+    messages: {
+      invalid: 'Not a valid PDF. Select a file in PDF format.',
+      password: 'This PDF is password-protected.',
+      corrupt: 'This PDF is damaged or incomplete.',
+      needsOcr: 'This PDF has no selectable text. Choose a model that can read images for scanned pages in AI settings.',
+      tooLarge: 'This PDF exceeds the 50 MB limit.',
+      unknown: 'Could not read this PDF.',
+    },
+  },
+  ja: {
+    choose: '別のファイルを選ぶ',
+    unlock: 'パスワードを解除してもう一度試す',
+    messages: {
+      invalid: '有効な PDF ではありません。PDF 形式のファイルを選んでください。',
+      password: 'この PDF はパスワードで保護されています。',
+      corrupt: 'この PDF は破損しているか、ファイルの一部が欠けています。',
+      needsOcr: 'この PDF には選択できるテキストがありません。AI 設定で、スキャンしたページの画像を読み取れるモデルを選んでください。',
+      tooLarge: 'この PDF は 50 MB の上限を超えています。',
+      unknown: 'この PDF を読み込めませんでした。',
+    },
+  },
+  zh: {
+    choose: '选择其他文件',
+    unlock: '移除密码后重试',
+    messages: {
+      invalid: '这不是有效的 PDF 文件。请选择 PDF 格式的文件。',
+      password: '此 PDF 受密码保护。',
+      corrupt: '此 PDF 已损坏或不完整。',
+      needsOcr: '此 PDF 没有可选中的文字。请在 AI 设置中为扫描页面选择支持图像的模型。',
+      tooLarge: '此 PDF 超过了 50 MB 的大小限制。',
+      unknown: '无法读取此 PDF。',
+    },
+  },
+} satisfies Record<Locale | 'zh', {
+  choose: string; unlock: string
+  messages: Record<import('./lib/pdfErrors').PdfErrorKind, string>
+}>
