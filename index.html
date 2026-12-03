@@ -1,20 +1,69 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#28684c" />
-    <meta name="description" content="TC Papers" />
+    <meta name="description" content="Review research PDFs and explore a sample review and Understanding graph without uploading a file." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>TC Papers</title>
     <!-- Apply the saved theme before first paint (mirrors src/hooks/useTheme.ts). -->
     <script>
       try { if (localStorage.getItem('tc-papers:theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark') } catch (e) {}
     </script>
+    <style>
+      #startup { max-width: 36rem; margin: 2rem auto; padding: 0 1.25rem; font: 1rem/1.6 system-ui, sans-serif }
+      #startup h1 { margin: 0; font-size: 1.5rem }
+      #startup p { margin: .5rem 0 }
+      #startup button { padding: .5rem .75rem; border: 1px solid; border-radius: .5rem; font: inherit; cursor: pointer }
+    </style>
   </head>
   <body>
+    <main id="startup">
+      <h1>TC Papers</h1>
+      <p id="startup-intro">Review research PDFs. Explore the sample review and Understanding graph without uploading a file or setting up a connection.</p>
+      <p id="startup-status" role="status">Loading the library…</p>
+      <button id="startup-reload" type="button" hidden>Reload page</button>
+    </main>
     <div id="app"></div>
+    <script>
+      {
+        const language = navigator.language.toLowerCase()
+        const locale = language.startsWith('ja') ? 'ja' : language.startsWith('zh') ? 'zh' : 'en'
+        const copy = {
+          en: {
+            failed: 'The library could not load. Check your connection and reload the page.',
+          },
+          ja: {
+            intro: '研究論文の PDF をレビューできます。ファイルのアップロードや接続設定なしで、サンプル論文のレビューと理解グラフを試せます。',
+            loading: 'ライブラリを読み込み中…',
+            failed: 'ライブラリを読み込めませんでした。接続を確認してページを再読み込みしてください。',
+            reload: 'ページを再読み込み',
+          },
+          zh: {
+            intro: '评审 PDF 格式的研究论文。无需上传文件或配置连接，即可查看示例论文的评审和理解图谱。',
+            loading: '正在加载论文库…',
+            failed: '无法加载论文库。请检查网络连接并重新加载页面。',
+            reload: '重新加载页面',
+          },
+        }[locale]
+        document.documentElement.lang = locale
+        const status = document.getElementById('startup-status')
+        const reload = document.getElementById('startup-reload')
+        if (copy.intro) document.getElementById('startup-intro').textContent = copy.intro
+        if (copy.loading) status.textContent = copy.loading
+        if (copy.reload) reload.textContent = copy.reload
+        reload.addEventListener('click', () => window.location.reload())
+        // Module fetch failures target the script. Evaluation errors target the window.
+        window.addEventListener('error', (event) => {
+          if (status.isConnected && (event.target === window || event.target.matches?.('script[type="module"]'))) {
+            status.textContent = copy.failed
+            reload.hidden = false
+          }
+        }, true)
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
