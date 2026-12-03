@@ -209,7 +209,7 @@ export const COPY = {
       label: 'First-time setup',
       stepProgress: 'Step {n} of {total}',
       welcome: 'Welcome to TC Papers!',
-      intro: 'TC Papers helps you read research PDFs with AI. "Review" scores a paper the way a reviewer would, and "understanding mode" turns its story into a graph you can explore by asking questions. PDFs and results stay in this browser.',
+      intro: 'TC Papers helps you read research PDFs with AI. "Review" scores a paper the way a reviewer would. The "Understand" tab opens Understanding mode, which turns the paper’s story into a graph you can explore by asking questions. PDFs and results stay in this browser.',
       samplePreview: 'Explore a scored review and the Understanding graph and tree in the sample paper. No PDF upload or connection setup needed.',
       llmTitle: 'AI connection (optional)',
       doneTitle: "You're all set!",

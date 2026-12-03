@@ -35,3 +35,9 @@ it.each(Object.entries({ COPY, AI_ERROR_COPY, PDF_ERROR_COPY, AI_COPY, READING_S
     }
   },
 )
+
+it.each(Object.entries(COPY))('the %s welcome guide uses the local mode label', (locale, copy) => {
+  const label = locale === 'en' ? `"${copy.study.tab}"` : `「${copy.study.tab}」`
+  expect(copy.onboarding.intro).toContain(label)
+  expect(copy.onboarding.intro).toContain(copy.onboarding.features.study.name)
+})
