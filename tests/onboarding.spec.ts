@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { pdfFixture } from './pdf-fixture'
 
 test('the first-run guide keeps keyboard focus inside and remembers Escape dismissal', async ({ page }) => {
   await page.goto('/')
@@ -78,4 +79,40 @@ test('the setup guide can be skipped and reopened from settings', async ({ page 
   await page.getByRole('button', { name: /^(設定|Settings)$/ }).click()
   await page.getByRole('button', { name: /セットアップガイドを表示|Show the setup guide/ }).click()
   await expect(page.getByRole('dialog', { name: /はじめてのセットアップ|First-time setup/ })).toBeVisible()
+})
+
+test('opens an imported PDF before asking for a review connection', async ({ page, context, baseURL }) => {
+  const origin = new URL(baseURL!).origin
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+  await page.goto('/')
+  const guide = page.getByRole('dialog', { name: 'First-time setup' })
+  const closeSetup = guide.getByRole('button', { name: 'Close', exact: true })
+  await closeSetup.click()
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'sparse.pdf', mimeType: 'application/pdf', buffer: pdfFixture(),
+  })
+  const firstPage = page.locator('.pdf-page[data-page="1"] .textLayer span').first()
+  await expect(firstPage).toBeVisible({ timeout: 20_000 })
+  await expect(guide).toHaveCount(0)
+  const paperUrl = page.url()
+  await page.getByRole('button', { name: 'All papers' }).click()
+  await expect(page.locator('.papers li')).toHaveCount(1)
+
+  await page.reload()
+  await expect(page.locator('.papers li')).toHaveCount(1)
+  await page.locator('.papers li button').click()
+  await page.getByRole('tab', { name: 'Understand' }).click()
+  await expect(page).toHaveURL(paperUrl)
+  await expect(firstPage).toBeVisible()
+  await page.getByRole('tab', { name: 'Review' }).click()
+  await page.getByRole('button', { name: 'Start review' }).click()
+  await expect(guide).toBeVisible()
+  await closeSetup.click()
+  await expect(guide).toHaveCount(0)
+  await expect(page.getByRole('alert')).toContainText('No AI connection')
+  await page.getByRole('tab', { name: 'Understand' }).click()
+  await expect(page).toHaveURL(paperUrl)
+  await expect(firstPage).toBeVisible()
+  await page.getByRole('button', { name: 'All papers' }).click()
+  await expect(page.locator('.papers li')).toHaveCount(1)
 })

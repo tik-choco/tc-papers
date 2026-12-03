@@ -138,9 +138,9 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
         }
       }
       if (failures.length) showImportFailures(failures)
-      else if (files.length === 1 && firstId) select(firstId, fromViewer ? 'study' : 'review')
+      else if (files.length === 1 && firstId) select(firstId, fromViewer || !aiConfigured('review') ? 'study' : 'review')
       const needsOcr = failures.some(({ error }) => error instanceof Error && error.message === 'NEEDS_OCR')
-      if ((needsOcr && !aiConfigured('ocr')) || (firstId && !aiConfigured(fromViewer ? 'study' : 'review'))) setOnboarding(true)
+      if (needsOcr && !aiConfigured('ocr')) setOnboarding(true)
     } finally {
       importing.current = false
       setImportProgress('')
