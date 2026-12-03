@@ -92,6 +92,7 @@ export const COPY = {
       tidied: (n: number) => `理解ツリーを整理しました（${n} か所）。`, tidyNone: '整理が必要な箇所は見つかりませんでした。', undo: '元に戻す',
       kinds: { background: '背景', problem: '問題', gap: '未解決点', claim: '主張', method: '手法', experiment: '実験', result: '結果', limitation: '限界', implication: '意義', concept: '概念' } as Record<StoryKind, string>,
     },
+    continueReading: (title: string) => `「${title}」の続きを読む`,
     viewer: {
       pick: 'tc-pdf-viewer から選ぶ', title: 'tc-pdf-viewer の PDF', search: 'ファイル名で絞り込み', empty: 'tc-pdf-viewer に PDF がありません。',
       unknown: 'このサイトで tc-pdf-viewer がまだ使われていません。tc-pdf-viewer で PDF を追加すると、ここから選べます。', open: 'tc-pdf-viewer を開く',
@@ -198,6 +199,7 @@ export const COPY = {
       tidied: (n: number) => `Tidied the understanding tree (${n} change${n === 1 ? '' : 's'}).`, tidyNone: 'Nothing needed tidying.', undo: 'Undo',
       kinds: { background: 'Background', problem: 'Problem', gap: 'Gap', claim: 'Claim', method: 'Method', experiment: 'Experiment', result: 'Result', limitation: 'Limitation', implication: 'Implication', concept: 'Concept' } as Record<StoryKind, string>,
     },
+    continueReading: (title: string) => `Continue reading ${title}`,
     viewer: {
       pick: 'Pick from tc-pdf-viewer', title: 'PDFs in tc-pdf-viewer', search: 'Filter by name', empty: 'No PDFs in tc-pdf-viewer yet.',
       unknown: 'tc-pdf-viewer has not been used on this site yet. Add PDFs there and they show up here.', open: 'Open tc-pdf-viewer',
@@ -304,6 +306,7 @@ export const COPY = {
       tidied: (n: number) => `已整理理解树（${n} 处改动）。`, tidyNone: '没有需要整理的内容。', undo: '撤销',
       kinds: { background: '背景', problem: '问题', gap: '研究空白', claim: '主张', method: '方法', experiment: '实验', result: '结果', limitation: '局限性', implication: '意义', concept: '概念' } as Record<StoryKind, string>,
     },
+    continueReading: (title: string) => `继续阅读《${title}》`,
     viewer: {
       pick: '从 tc-pdf-viewer 中选择', title: 'tc-pdf-viewer 中的 PDF', search: '按文件名筛选', empty: 'tc-pdf-viewer 中暂无 PDF。',
       unknown: '此站点尚未使用过 tc-pdf-viewer。请先在其中添加 PDF，再从这里选择。', open: '打开 tc-pdf-viewer',

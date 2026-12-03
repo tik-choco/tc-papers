@@ -41,6 +41,12 @@ test('a fresh visitor can open and remove the scored sample using only static as
   await page.getByRole('tab', { name: 'Understand' }).click()
   await expect(page.locator('.story-node').filter({ hasText: 'Recovering from a wrong turn' })).toBeVisible()
   await expect(page.getByText('Each scenario starts after the first incorrect shelf choice.')).toBeVisible()
+  await page.evaluate(() => history.replaceState(null, '', location.pathname + location.search))
+  await page.reload()
+  const continueReading = page.getByRole('button', { name: /^Continue reading Reducing Repeat Shelf Searches/ })
+  await expect(continueReading).toBeVisible()
+  await continueReading.click()
+  await expect(page.locator('.story-node').filter({ hasText: 'Recovering from a wrong turn' })).toBeVisible()
   await page.getByRole('tab', { name: 'Review', exact: true }).click()
 
   await page.reload()
@@ -48,6 +54,7 @@ test('a fresh visitor can open and remove the scored sample using only static as
   await page.getByRole('button', { name: 'Delete', exact: true }).click()
   await page.getByRole('button', { name: 'Click again to delete' }).click()
   await expect(sample).toBeVisible()
+  await expect(continueReading).toHaveCount(0)
   await sample.click()
   await expect(page.locator('.verdict .score-badge')).toHaveText('57')
   const dataTransfer = await page.evaluateHandle(bytes => {

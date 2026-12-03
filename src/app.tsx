@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { FileUp, Library, Moon, Settings2, Sun, X } from 'lucide-preact'
 import type { Paper } from './types'
 import { AiFailure, failureMessage } from './components/AiFailure'
@@ -21,6 +21,7 @@ import { Onboarding } from './components/Onboarding'
 import { markOnboardingDone, shouldShowOnboarding } from './lib/onboarding'
 import { takeVaultLink } from './lib/vault/link'
 import { openSamplePaper } from './lib/sample'
+import { clearMissingLastOpened, restoreLastOpened, saveLastOpened } from './lib/lastOpened'
 
 const hashParams = () => new URLSearchParams(location.hash.slice(1))
 const readHash = () => hashParams().get('paper') || ''
@@ -167,6 +168,13 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
 
   const selected = papers.find(p => p.id === selectedId)
   const studying = Boolean(selected) && mode === 'study'
+  const lastOpened = !location.hash ? restoreLastOpened(papers) : undefined
+  const openedId = selected?.id
+
+  useLayoutEffect(() => {
+    if (openedId) saveLastOpened(openedId, mode)
+  }, [openedId, mode])
+  useEffect(() => { clearMissingLastOpened(papers) }, [papers])
 
   return <div class={`shell ${dragging ? 'dragging' : ''} ${studying ? 'full' : ''}`}
     onDragOver={e => { e.preventDefault(); setDragging(true) }}
@@ -188,6 +196,11 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
           onRetry={() => void rerun(selected, true)} />}
       {selected && studying ? <StudyView key={selected.id} paper={selected} errorLabels={errorLabels} onSettings={openSettings} onSetup={() => setOnboarding(true)} t={t} locale={locale} toolbarSlot={toolbarSlot} onBack={() => select('')} onMode={m => select(selected.id, m)} />
         : selected ? <ReviewView key={selected.id} paper={selected} t={t} errorLabels={errorLabels} onSettings={openSettings} onOcrRetry={() => void rerun(selected, true)} onBack={() => select('')} onMode={m => select(selected.id, m)} onRerun={() => void rerun(selected, Boolean(selected.scanOnly && selected.ocrError && selected.state === 'error'))} onRemove={() => remove(selected)} /> : <>
+        {lastOpened && <ul class="papers">
+          <li><button onClick={() => select(lastOpened.paper.id, lastOpened.mode)}>
+            {t.continueReading(lastOpened.paper.title)}
+          </button></li>
+        </ul>}
         <button class={papers.length === 0 ? 'dropzone empty' : 'dropzone'} disabled={Boolean(importProgress)} onClick={() => fileRef.current?.click()}>
           <FileUp size={28} strokeWidth={1.5} />
           <strong class="dropzone-instruction">{t.drop}</strong>
