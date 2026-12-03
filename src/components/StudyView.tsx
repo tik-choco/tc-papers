@@ -3,7 +3,7 @@ import { createPortal } from 'preact/compat'
 import { ArrowLeft, ArrowUp, Check, ChevronDown, ChevronRight, Copy, Languages, LayoutGrid, Lightbulb, ListTree, Plus, RotateCw, Send, Sparkles, Undo2, X } from 'lucide-preact'
 import type { Paper, Study, StudyPoint } from '../types'
 import type { Copy as CopyText, Locale } from '../copy'
-import { chatJson } from '../lib/ai'
+import { aiConfigured, chatJson } from '../lib/ai'
 import { AiFailure, type ErrorCopy } from './AiFailure'
 import { aiErrorDetails } from '../lib/aiErrors'
 import { getPdf } from '../lib/pdf'
@@ -60,7 +60,7 @@ type Job = 'build' | 'ask' | 'translate' | 'tidy'
 
 const noneFresh = () => ({ nodes: new Set<string>(), edges: new Set<string>(), points: new Set<string>() })
 
-export function StudyView({ paper, t, errorLabels, onSettings, locale, toolbarSlot, onBack, onMode }: { paper: Paper; t: CopyText; errorLabels: ErrorCopy; onSettings: () => void; locale: Locale; toolbarSlot?: HTMLElement | null; onBack: () => void; onMode: (mode: Mode) => void }) {
+export function StudyView({ paper, t, errorLabels, onSettings, onSetup, locale, toolbarSlot, onBack, onMode }: { paper: Paper; t: CopyText; errorLabels: ErrorCopy; onSettings: () => void; onSetup: () => void; locale: Locale; toolbarSlot?: HTMLElement | null; onBack: () => void; onMode: (mode: Mode) => void }) {
   const study = paper.study
   const [selected, setSelected] = useState(study?.nodes[0]?.id || '')
   const [busy, setBusy] = useState<{ chars: number; job: Job } | null>(null)
@@ -138,6 +138,7 @@ export function StudyView({ paper, t, errorLabels, onSettings, locale, toolbarSl
 
   async function run(name: Job, job: (onText: (full: string) => void) => Promise<void>) {
     if (busy) return
+    if (!aiConfigured('study')) { onSetup(); return }
     setBusy({ chars: 0, job: name }); setFailure(null); setTidied(null)
     try { await job(full => setBusy({ chars: full.length, job: name })) }
     catch (error) { setFailure({ error: aiErrorDetails(error), retry: () => void run(name, job) }) }

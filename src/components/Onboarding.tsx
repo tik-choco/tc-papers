@@ -44,8 +44,8 @@ export function Onboarding({ t: copy, locale, onClose, loadingSample, onSample }
         <div class="ob-dots" aria-hidden="true">{Array.from({ length: STEP_COUNT }, (_, i) => <span key={i} class={i === step ? 'active' : ''} />)}</div>
         <div class="ob-actions">
           {step > 0 && <button class="ghost" type="button" onClick={() => setStep(step - 1)}><ArrowLeft size={15} />{t.back}</button>}
-          {step < 2 && <button class="ghost" type="button" disabled={loadingSample} onClick={onSample}>{loadingSample ? copy.sample.loading : copy.sample.try}</button>}
-          {step === 0 && <button class="primary" type="button" onClick={() => setStep(1)}>{t.start}<ArrowRight size={15} /></button>}
+          <button class={step === 0 ? 'primary' : 'ghost'} type="button" disabled={loadingSample} onClick={onSample}>{loadingSample ? copy.sample.loading : copy.sample.first}</button>
+          {step === 0 && <button class="ghost" type="button" onClick={() => setStep(1)}>{t.start}<ArrowRight size={15} /></button>}
           {step === 1 && <button class="primary" type="button" onClick={() => setStep(2)}>{ai.continue}<ArrowRight size={15} /></button>}
           {step === 2 && <button class="primary" type="button" onClick={onClose}><Check size={15} />{t.finish}</button>}
         </div>

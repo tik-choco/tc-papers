@@ -198,7 +198,10 @@ test('image-only pages are rendered and sent to the OCR model', async ({ page })
 test('waits for an AI connection instead of failing', async ({ page }) => {
   await page.goto('/')
   await drop(page, [{ name: 'sparse.pdf', buffer: pdfFixture() }])
+  const closeSetup = page.getByRole('dialog', { name: 'First-time setup' }).getByRole('button', { name: 'Close', exact: true })
+  await closeSetup.click()
   await startReview(page)
+  await closeSetup.click()
   await expect(page.getByRole('alert')).toContainText('No AI connection')
 })
 

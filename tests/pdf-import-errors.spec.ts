@@ -39,6 +39,7 @@ test('a PDF without a text layer offers settings and a sample', async ({ page })
   await page.locator('input[type=file]').setInputFiles({
     name: 'scan.pdf', mimeType: 'application/pdf', buffer: pdfFixture('Scanned', [[]]),
   })
+  await page.getByRole('dialog', { name: 'First-time setup' }).getByRole('button', { name: 'Close', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('This PDF has no selectable text.')
   await expect(page.getByRole('button', { name: 'Try a sample paper' })).toBeVisible()
   await page.getByRole('button', { name: 'Open AI settings' }).click()

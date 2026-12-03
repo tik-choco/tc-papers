@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { pdfFixture } from './pdf-fixture'
 
 test.use({ locale: 'en-US', serviceWorkers: 'block' })
 
@@ -25,7 +26,8 @@ test('a fresh visitor can open and remove the scored sample using only static as
 
   await page.goto(baseURL!)
   const sample = page.getByRole('button', { name: 'Try a sample paper' })
-  await page.getByRole('dialog').getByRole('button', { name: 'Try a sample paper' }).click()
+  const guide = page.getByRole('dialog', { name: 'First-time setup' })
+  await guide.getByRole('button', { name: 'Try a sample paper first' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.getByRole('heading', { name: /^Sample · Reducing Repeat Shelf Searches/ })).toBeVisible()
   await expect(page.locator('.verdict .score-badge')).toHaveText('57')
@@ -37,7 +39,7 @@ test('a fresh visitor can open and remove the scored sample using only static as
 
   await expect(page.locator('.criteria .evidence .ok')).toHaveCount(6)
   await page.getByRole('tab', { name: 'Understand' }).click()
-  await expect(page.getByText('Recovering from a wrong turn', { exact: true }).first()).toBeVisible()
+  await expect(page.locator('.story-node').filter({ hasText: 'Recovering from a wrong turn' })).toBeVisible()
   await expect(page.getByText('Each scenario starts after the first incorrect shelf choice.')).toBeVisible()
   await page.getByRole('tab', { name: 'Review', exact: true }).click()
 
@@ -48,5 +50,14 @@ test('a fresh visitor can open and remove the scored sample using only static as
   await expect(sample).toBeVisible()
   await sample.click()
   await expect(page.locator('.verdict .score-badge')).toHaveText('57')
+  const dataTransfer = await page.evaluateHandle(bytes => {
+    const data = new DataTransfer()
+    data.items.add(new File([new Uint8Array(bytes)], 'visitor-paper.pdf', { type: 'application/pdf' }))
+    return data
+  }, [...pdfFixture()])
+  await page.locator('.shell').dispatchEvent('drop', { dataTransfer })
+  await expect(guide).toBeVisible()
+  await guide.getByRole('button', { name: 'Get started' }).click()
+  await expect(guide.getByRole('tab', { name: 'Connections', exact: true })).toBeVisible()
   expect(unexpected).toEqual([])
 })

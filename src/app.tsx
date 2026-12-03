@@ -7,6 +7,7 @@ import { loadPapers, mutatePapers, patchPaper, subscribePapers } from './lib/sto
 import { deletePdf, getPdf, storePdf } from './lib/pdf'
 import { PdfFailure, type PdfImportFailure } from './components/PdfFailure'
 import { importPdf } from './lib/importPdf'
+import { aiConfigured } from './lib/ai'
 import { isPending, processPaper } from './lib/queue'
 import { writeAppManifest } from './lib/appManifest'
 import { AiSettings, useAiNetwork } from './components/AiSettings'
@@ -139,6 +140,8 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
       }
       if (failures.length) showImportFailures(failures)
       else if (files.length === 1 && firstId) select(firstId, fromViewer ? 'study' : 'review')
+      const needsOcr = failures.some(({ error }) => error instanceof Error && error.message === 'NEEDS_OCR')
+      if ((needsOcr && !aiConfigured('ocr')) || (firstId && !aiConfigured(fromViewer ? 'study' : 'review'))) setOnboarding(true)
     } finally {
       importing.current = false
       setImportProgress('')
@@ -147,6 +150,7 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
 
   /** Starts the first review, or reviews again. */
   async function rerun(paper: Paper, ocrOnly = false) {
+    if (!aiConfigured(ocrOnly ? 'ocr' : 'review')) setOnboarding(true)
     // Retry resumes where it failed: a finished scan is kept and only the review runs again.
     // Pages whose OCR failed are rescanned; the others come from the scan checkpoint.
     if ((ocrOnly || paper.state === 'error') && paper.scan?.ocrFailed) {
@@ -183,7 +187,7 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
       {selected && studying && !['queued', 'scanning', 'reviewing'].includes(selected.state) && (selected.ocrError || selected.error === 'NEEDS_OCR') &&
         <AiFailure error={selected.ocrError || 'NEEDS_OCR'} t={t} labels={errorLabels} onSettings={openSettings}
           onRetry={() => void rerun(selected, true)} />}
-      {selected && studying ? <StudyView key={selected.id} paper={selected} errorLabels={errorLabels} onSettings={openSettings} t={t} locale={locale} toolbarSlot={toolbarSlot} onBack={() => select('')} onMode={m => select(selected.id, m)} />
+      {selected && studying ? <StudyView key={selected.id} paper={selected} errorLabels={errorLabels} onSettings={openSettings} onSetup={() => setOnboarding(true)} t={t} locale={locale} toolbarSlot={toolbarSlot} onBack={() => select('')} onMode={m => select(selected.id, m)} />
         : selected ? <ReviewView paper={selected} t={t} errorLabels={errorLabels} onSettings={openSettings} onOcrRetry={() => void rerun(selected, true)} onBack={() => select('')} onMode={m => select(selected.id, m)} onRerun={() => void rerun(selected, Boolean(selected.scanOnly && selected.ocrError && selected.state === 'error'))} onRemove={() => remove(selected)} /> : <>
         <button class="dropzone" disabled={Boolean(importProgress)} onClick={() => fileRef.current?.click()}>
           <FileUp size={28} strokeWidth={1.5} />
