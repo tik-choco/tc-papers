@@ -44,7 +44,7 @@ export async function storeRestoredPdf(pdf: StoredPdf): Promise<void> {
     const request = store.get(pdf.id)
     request.onsuccess = () => {
       const current = request.result as StoredPdf | undefined
-      store.put({ ...pdf, text: current?.text ?? pdf.text })
+      store.put({ ...pdf, text: current?.text || pdf.text })
     }
     tx.oncomplete = () => { db.close(); resolve() }
     tx.onerror = tx.onabort = () => { db.close(); reject(new Error('PDF_STORAGE')) }

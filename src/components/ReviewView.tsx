@@ -3,7 +3,7 @@ import { classifyAiError } from '../lib/aiErrors'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { ArrowLeft, Check, Copy, ExternalLink, Presentation, RotateCw, Trash2, X } from 'lucide-preact'
 import type { Paper, ReviewResult } from '../types'
-import { getPdf } from '../lib/pdf'
+import { getPdf, openDocument } from '../lib/pdf'
 import { paperSourceUrl, shareReviewWithPresenter } from '../lib/presenter'
 import { CRITERIA, DECISION_BANDS, scoreReview, type ScoreBreakdown } from '../lib/score'
 import type { Copy as CopyText } from '../copy'
@@ -104,23 +104,43 @@ export function ReviewView({ paper, t, errorLabels, onSettings, onOcrRetry, onBa
   const [copied, setCopied] = useState(false)
   const [presenterError, setPresenterError] = useState(false)
   const [version, setVersion] = useState(0)
+  const [pdfError, setPdfError] = useState<string>()
+  const [pdfRevision, setPdfRevision] = useState(0)
+  useEffect(() => {
+    const onPdfChanged = (event: Event) => {
+      if ((event as CustomEvent<{ id?: string }>).detail?.id === paper.id) setPdfRevision(value => value + 1)
+    }
+    window.addEventListener('tc-papers:pdf-changed', onPdfChanged)
+    return () => window.removeEventListener('tc-papers:pdf-changed', onPdfChanged)
+  }, [paper.id])
   useEffect(() => {
     let alive = true, objectUrl = ''
-    setText(null); setUrl('')
-    getPdf(paper.id).then(stored => {
-      if (!alive || !stored) return
+    setText(null); setUrl(''); setPdfError(undefined)
+    void (async () => {
+      const stored = await getPdf(paper.id)
+      if (!alive) return
+      if (!stored) { setPdfError('PDF_MISSING'); return }
+      setText(stored.text)
+      const task = await openDocument(stored.blob)
+      try {
+        const doc = await task.promise
+        await doc.getPage(1)
+      } finally {
+        await task.destroy().catch(() => {})
+      }
+      if (!alive) return
       objectUrl = URL.createObjectURL(stored.blob)
-      setUrl(objectUrl); setText(stored.text)
-    }).catch(() => {})
+      setUrl(objectUrl)
+    })().catch(() => { if (alive) setPdfError('PDF_READ_FAILED') })
     return () => { alive = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
-  }, [paper.id, paper.scan?.chars])
+  }, [paper.id, paper.scan?.chars, pdfRevision])
   // A new review lands at index 0; go back to it.
   useEffect(() => setVersion(0), [paper.review?.createdAt])
   const reviews = useMemo(() => paper.review ? [paper.review, ...(paper.history || [])] : [], [paper.review, paper.history])
   const r = reviews[version] || reviews[0]
   const score = useMemo(() => r && text !== null ? scoreReview(r, text, paper.scan) : null, [r, text, paper.scan])
   const busy = ['queued', 'scanning', 'reviewing'].includes(paper.state)
-  const error = paper.error || (paper.state === 'error' ? 'UNKNOWN' : undefined)
+  const error = pdfError || paper.error || (paper.state === 'error' ? 'UNKNOWN' : undefined)
   const kind = error && classifyAiError(error)
   const hasRetry = kind === 'network' || kind === 'rate-limit' || kind === 'bad-response'
   const unreviewed = paper.state === 'scanned' && !paper.review
@@ -155,7 +175,7 @@ export function ReviewView({ paper, t, errorLabels, onSettings, onOcrRetry, onBa
     <h1>{paper.sample && t.sample.label + ' · '}{paper.title}</h1>
     <p class="muted">{paper.name}{paper.scan && ' · ' + t.pages(paper.scan)}{r && !paper.sample && ' · ' + r.model}</p>
 
-    {error ? <AiFailure key={error} error={error} t={t} labels={errorLabels} onSettings={onSettings} onRetry={onRerun} />
+    {error ? <AiFailure key={error} error={error} t={t} labels={errorLabels} onSettings={onSettings} onRetry={onRerun} paperId={paper.id} />
       : !busy && paper.ocrError && <AiFailure key={paper.ocrError} error={paper.ocrError} t={t} labels={errorLabels} onSettings={onSettings} onRetry={onOcrRetry} />}
     {busy && !paper.error && <ProgressView paper={paper} t={t} />}
     {unreviewed && <section class="not-reviewed">

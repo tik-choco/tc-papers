@@ -1,3 +1,5 @@
+import { ReplacePdf } from './ReplacePdf'
+import { canReplacePdf } from '../lib/replacePdf'
 import type { AI_ERROR_COPY, Copy } from '../copy'
 import { classifyAiError } from '../lib/aiErrors'
 
@@ -9,10 +11,13 @@ export function failureMessage(error: string, t: Copy, labels: ErrorCopy) {
   return documentErrors.has(error) ? t.errors[error] : labels.kinds[classifyAiError(error)][0]
 }
 
-export function AiFailure({ error, t, labels, onSettings, onRetry }: {
-  error: string; t: Copy; labels: ErrorCopy; onSettings: () => void; onRetry?: () => void
+export function AiFailure({ error, t, labels, onSettings, onRetry, paperId }: {
+  error: string; t: Copy; labels: ErrorCopy; onSettings: () => void; onRetry?: () => void; paperId?: string
 }) {
-  if (documentErrors.has(error)) return <p class="error-text" role="alert">{t.errors[error]}</p>
+  if (documentErrors.has(error)) return <>
+    <p class="error-text" role="alert">{t.errors[error]}</p>
+    {paperId && canReplacePdf(error) && <ReplacePdf paperId={paperId} t={t} />}
+  </>
   const kind = classifyAiError(error)
   const [message, hint] = labels.kinds[kind]
   const settings = kind === 'not-configured' || kind === 'auth' || kind === 'no-vision'

@@ -14,6 +14,7 @@ export const COPY = {
   ja: {
     sample: { try: 'サンプル論文を試す', first: '先にサンプル論文を試す', label: 'サンプル', loading: 'サンプルを読み込み中…', error: 'サンプル論文を読み込めませんでした。' },
     drop: 'PDF をドロップして追加', choose: 'ファイルを選択', limit: '1 ファイル 50 MB まで',
+    replacePdf: 'PDF を置き換える',
     settings: '設定', close: '閉じる', back: '一覧へ',
     states: { queued: '待機中', scanning: 'スキャン中', scanned: '未レビュー', reviewing: 'レビュー中', done: '完了', error: 'エラー' },
     errors: {
@@ -22,7 +23,8 @@ export const COPY = {
       AI_NO_TEXT: '本文を読み取れませんでした。',
       OCR_FAILED: 'OCR に失敗しました。設定の OCR に画像入力対応モデルを選んで再試行してください。',
       AI_INVALID_RESPONSE: 'AI の応答を解釈できませんでした。再実行してください。',
-      PDF_MISSING: 'PDF 本体が見つかりません。もう一度ドロップしてください。',
+      PDF_MISSING: 'PDF 本体が見つかりません。',
+      PDF_MISMATCH: 'この論文の元の PDF を選択してください。',
       PDF_READ_FAILED: 'PDF を読み込めません。破損やパスワード保護を確認してください。',
       PDF_INVALID: '有効な PDF ではありません。', PDF_TOO_LARGE: '50 MB を超えています。', PDF_STORAGE: 'ブラウザーに保存できませんでした。',
       VIEWER_FILE_MISSING: 'tc-pdf-viewer の PDF 本体を読み込めませんでした。tc-pdf-viewer で一度開いてから選び直してください。',
@@ -117,6 +119,7 @@ export const COPY = {
   en: {
     sample: { try: 'Try a sample paper', first: 'Try a sample paper first', label: 'Sample', loading: 'Loading sample…', error: 'Could not load the sample paper.' },
     drop: 'Drop PDFs here to add them', choose: 'Choose files', limit: 'Up to 50 MB per file',
+    replacePdf: 'Replace PDF',
     settings: 'Settings', close: 'Close', back: 'All papers',
     states: { queued: 'Queued', scanning: 'Scanning', scanned: 'Not reviewed', reviewing: 'Reviewing', done: 'Done', error: 'Error' },
     errors: {
@@ -125,7 +128,8 @@ export const COPY = {
       AI_NO_TEXT: 'No readable text was found.',
       OCR_FAILED: 'OCR failed. Choose an image-capable model for OCR in Settings and retry.',
       AI_INVALID_RESPONSE: 'Could not parse the AI response. Try again.',
-      PDF_MISSING: 'The PDF file is missing. Drop it again.',
+      PDF_MISSING: 'The PDF file is missing.',
+      PDF_MISMATCH: 'Choose the original PDF for this paper.',
       PDF_READ_FAILED: 'Could not read this PDF. Check for corruption or password protection.',
       PDF_INVALID: 'Not a valid PDF.', PDF_TOO_LARGE: 'Larger than 50 MB.', PDF_STORAGE: 'Could not save to browser storage.',
       VIEWER_FILE_MISSING: 'Could not load this PDF from tc-pdf-viewer. Open it there once, then pick it again.',
@@ -220,6 +224,7 @@ export const COPY = {
   zh: {
     sample: { try: '试读示例论文', first: '先试读示例论文', label: '示例', loading: '正在加载示例…', error: '无法加载示例论文。' },
     drop: '将 PDF 拖放到此处以添加', choose: '选择文件', limit: '每个文件最大 50 MB',
+    replacePdf: '替换 PDF',
     settings: '设置', close: '关闭', back: '所有论文',
     states: { queued: '排队中', scanning: '扫描中', scanned: '未评审', reviewing: '评审中', done: '已完成', error: '出错' },
     errors: {
@@ -228,7 +233,8 @@ export const COPY = {
       AI_NO_TEXT: '没有找到可读取的文字。',
       OCR_FAILED: 'OCR 失败。请在设置中为 OCR 选择支持图像输入的模型，然后重试。',
       AI_INVALID_RESPONSE: '无法解析 AI 回复，请重试。',
-      PDF_MISSING: '找不到 PDF 文件，请重新拖放。',
+      PDF_MISSING: '找不到 PDF 文件。',
+      PDF_MISMATCH: '请选择此论文的原始 PDF。',
       PDF_READ_FAILED: '无法读取此 PDF。请检查文件是否损坏或受密码保护。',
       PDF_INVALID: '这不是有效的 PDF 文件。', PDF_TOO_LARGE: '文件超过 50 MB。', PDF_STORAGE: '无法保存到浏览器存储。',
       VIEWER_FILE_MISSING: '无法从 tc-pdf-viewer 读取此 PDF。请先在其中打开文件，再重新选择。',

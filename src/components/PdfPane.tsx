@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { Minus, Plus } from 'lucide-preact'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { getPdf, openDocument } from '../lib/pdf'
+import { ReplacePdf } from './ReplacePdf'
 import type { Copy } from '../copy'
 
 /** Scroll request: the nonce lets the same page be requested twice in a row. */
@@ -54,7 +55,7 @@ function PageView({ doc, n, scale, base }: { doc: PDFDocumentProxy; n: number; s
 export function PdfPane({ paperId, target, onSelect, t }: { paperId: string; target: PdfTarget | null; onSelect: (selection: PdfSelection) => void; t: Copy }) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
   const [base, setBase] = useState<Size | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<'PDF_MISSING' | 'PDF_READ_FAILED' | null>(null)
   const [pdfRevision, setPdfRevision] = useState(0)
   const [width, setWidth] = useState(0)
   const [zoom, setZoom] = useState(2)
@@ -72,7 +73,7 @@ export function PdfPane({ paperId, target, onSelect, t }: { paperId: string; tar
   useEffect(() => {
     let alive = true
     let destroy = () => {}
-    setDoc(null); setFailed(false)
+    setDoc(null); setFailed(null)
     void (async () => {
       const stored = await getPdf(paperId)
       if (!stored) throw new Error('PDF_MISSING')
@@ -83,7 +84,9 @@ export function PdfPane({ paperId, target, onSelect, t }: { paperId: string; tar
       const first = (await loaded.getPage(1)).getViewport({ scale: 1 })
       if (!alive) return
       setBase({ w: first.width, h: first.height }); setDoc(loaded)
-    })().catch(() => { if (alive) setFailed(true) })
+    })().catch((error: unknown) => {
+      if (alive) setFailed(error instanceof Error && error.message === 'PDF_MISSING' ? 'PDF_MISSING' : 'PDF_READ_FAILED')
+    })
     return () => { alive = false; destroy() }
   }, [paperId, pdfRevision])
 
@@ -135,7 +138,7 @@ export function PdfPane({ paperId, target, onSelect, t }: { paperId: string; tar
       </div>
     </div>
     <div ref={scroller} class="pdf-scroll" onScroll={onScroll} onMouseUp={onPointerUp} onTouchEnd={onPointerUp} onKeyUp={onPointerUp}>
-      {failed ? <p class="muted pdf-empty">{t.errors.PDF_MISSING}</p>
+      {failed ? <div class="pdf-empty"><p class="muted" role="alert">{t.errors[failed]}</p><ReplacePdf paperId={paperId} t={t} /></div>
         : !doc || !base ? <p class="muted pdf-empty"><span class="spinner" /></p>
         : Array.from({ length: doc.numPages }, (_, i) => <PageView key={i} doc={doc} n={i + 1} scale={scale} base={base} />)}
     </div>

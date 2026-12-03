@@ -4,7 +4,8 @@ import { scoreReview } from './score'
 import { loadPapers, mutatePapers } from './store'
 
 // A reserved key keeps the demo separate from a user importing the same PDF.
-const SAMPLE_ID = 'c88af0c23393afb3ffa672004a4ce10ccb553198b66095a2e94d8d79b6d968b7'
+export const SAMPLE_ID = 'c88af0c23393afb3ffa672004a4ce10ccb553198b66095a2e94d8d79b6d968b7'
+export const SAMPLE_PDF_HASH = 'ae86778de7d252866e5aace5c9ad92f4a2de989e92791141792599e640518578'
 const FILE_NAME = 'shelf-labels.pdf'
 
 export async function openSamplePaper(): Promise<string> {
