@@ -99,6 +99,7 @@ export const COPY = {
     },
     onboarding: {
       label: 'はじめてのセットアップ',
+      stepProgress: 'ステップ {n} / {total}',
       welcome: 'TC Papers へようこそ！',
       intro: 'TC Papers は論文 PDF を AI で読み解くアプリです。査読者の観点でスコアを付ける「レビュー」と、論文のストーリーをグラフにして質問しながら理解を深める「理解モード」があります。PDF と結果はすべてこのブラウザーに保存されます。',
       introSetup: '準備は 1 つだけ：AI（LLM）の接続設定です。あとから設定画面でいつでも変更でき、スキップして PDF の追加から始めることもできます。',
@@ -204,6 +205,7 @@ export const COPY = {
     },
     onboarding: {
       label: 'First-time setup',
+      stepProgress: 'Step {n} of {total}',
       welcome: 'Welcome to TC Papers!',
       intro: 'TC Papers helps you read research PDFs with AI. "Review" scores a paper the way a reviewer would, and "understanding mode" turns its story into a graph you can explore by asking questions. PDFs and results stay in this browser.',
       introSetup: 'There is just one thing to set up: the AI (LLM) connection. You can change it any time in Settings, or skip it and start by adding a PDF.',
@@ -309,6 +311,7 @@ export const COPY = {
     },
     onboarding: {
       label: '首次设置',
+      stepProgress: '第 {n} 步，共 {total} 步',
       welcome: '欢迎使用 TC Papers！',
       intro: 'TC Papers 帮助你借助 AI 阅读论文 PDF。「评审」从审稿人的角度给论文评分，「理解模式」将论文脉络绘制为图谱，你可以通过提问深入理解。PDF 和结果都保存在此浏览器中。',
       introSetup: '只需设置 AI（LLM）连接。你可以随时在设置中进行修改，也可以跳过设置，直接添加 PDF。',

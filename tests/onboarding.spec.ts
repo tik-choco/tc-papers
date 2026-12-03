@@ -18,6 +18,16 @@ test('the first-run guide keeps keyboard focus inside and remembers Escape dismi
   await expect(dialog).toBeHidden()
 })
 
+test('the guide announces progress when moving to the next step', async ({ page }) => {
+  await page.goto('/')
+  const guide = page.getByRole('dialog')
+  const heading = guide.getByRole('heading', { level: 2 }).first()
+  await expect(heading).toHaveAccessibleDescription(/Step 1 of 3|ステップ 1 \/ 3/)
+  await guide.getByRole('button', { name: /はじめる|Get started/ }).click()
+  await expect(heading).toBeFocused()
+  await expect(heading).toHaveAccessibleDescription(/Step 2 of 3|ステップ 2 \/ 3/)
+})
+
 test('Escape closes a settings popup and leaves the guide open', async ({ page }) => {
   await page.goto('/')
   const guide = page.getByRole('dialog', { name: /はじめてのセットアップ|First-time setup/ })
