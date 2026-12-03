@@ -1,5 +1,5 @@
 :root {
-  --bg: #f7f8f7; --surface: #fff; --text: #1f2a24; --muted: #6b7770; --border: #e2e7e3; --primary: #28684c; --danger: #b64040;
+  --bg: #f7f8f7; --surface: #fff; --text: #1f2a24; --muted: #657169; --border: #e2e7e3; --primary: #28684c; --danger: #b64040;
   --d-strong: #1d7a4f; --d-accept: #3d8f5f; --d-border: #b58a1b; --d-weak: #c46a2b; --d-reject: #b64040;
   /* Story roles in the understanding graph: warm = why, green = how, blue = what it shows. */
   --k-background: #8a8f8b; --k-problem: #c0533f; --k-gap: #c67a2c; --k-claim: #9a6fb0; --k-method: #28684c; --k-experiment: #3f8a7a;
