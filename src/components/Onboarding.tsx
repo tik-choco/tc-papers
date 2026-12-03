@@ -1,5 +1,5 @@
 // First-run guide: welcome -> shared AI settings (optional) -> feature tour.
-import { useState } from 'preact/hooks'
+import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { ArrowLeft, ArrowRight, Check, ClipboardCheck, Cloud, Cpu, FileUp, Library, ScanText, Sparkles, Waypoints, X } from 'lucide-preact'
 import { LlmSettings } from '@tik-choco/mistai/preact'
 import { loadAiPreferences } from '../lib/ai'
@@ -14,6 +14,50 @@ export function Onboarding({ t: copy, locale, onClose, loadingSample, onSample }
   const t = copy.onboarding
   const lang = settingsLocale(locale), ai = AI_COPY[lang]
   const [step, setStep] = useState(0)
+  const dialog = useRef<HTMLDivElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+
+  useLayoutEffect(() => {
+    const previousFocus = document.activeElement
+    closeButton.current?.focus()
+    return () => {
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus()
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!dialog.current?.contains(document.activeElement)) closeButton.current?.focus()
+  }, [step, loadingSample])
+
+  useLayoutEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented) return
+      // Settings popups are rendered outside the guide by the shared settings UI.
+      const popup = document.querySelector('.model-picker-overlay:not([inert])')
+      if (event.key === 'Escape' && !popup) {
+        event.preventDefault()
+        onClose()
+      }
+      if (event.key !== 'Tab') return
+      const scope = popup ?? dialog.current
+      const controls = Array.from(scope?.querySelectorAll<HTMLElement>(
+        'button, input, select, textarea, a[href], [tabindex]',
+      ) ?? []).filter(element => element.tabIndex >= 0 && !element.matches(':disabled') &&
+        !element.closest('[inert]') && element.getClientRects().length > 0 &&
+        getComputedStyle(element).visibility === 'visible')
+      const first = controls[0]
+      const last = controls[controls.length - 1]
+      const active = document.activeElement
+      if (!scope?.contains(active) || active === (event.shiftKey ? first : last) || !first) {
+        event.preventDefault()
+        const next = event.shiftKey ? last : first
+        next?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
   const features = [
     { icon: FileUp, ...t.features.add },
     { icon: ClipboardCheck, ...t.features.review },
@@ -23,8 +67,8 @@ export function Onboarding({ t: copy, locale, onClose, loadingSample, onSample }
     { icon: Cloud, ...t.features.backup },
   ]
   return <div class="modal-backdrop">
-    <div class={`ob-card ${step === 1 ? 'ob-setup' : ''}`} role="dialog" aria-modal="true" aria-label={t.label}>
-      <button class="icon ob-close" type="button" onClick={onClose} title={copy.close} aria-label={copy.close}><X size={18} /></button>
+    <div ref={dialog} class={`ob-card ${step === 1 ? 'ob-setup' : ''}`} role="dialog" aria-modal="true" aria-label={t.label}>
+      <button ref={closeButton} class="icon ob-close" type="button" onClick={onClose} title={copy.close} aria-label={copy.close}><X size={18} /></button>
       {step === 0 && <div class="ob-body">
         <div class="ob-hero"><Sparkles size={34} /></div>
         <h2 class="ob-title">{t.welcome}</h2><p>{t.intro}</p><p>{t.introSetup}</p>

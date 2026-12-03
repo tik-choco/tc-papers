@@ -1,5 +1,39 @@
 import { test, expect } from '@playwright/test'
 
+test('the first-run guide keeps keyboard focus inside and remembers Escape dismissal', async ({ page }) => {
+  await page.goto('/')
+  const dialog = page.getByRole('dialog')
+  const first = dialog.getByRole('button').first()
+  const last = dialog.getByRole('button').last()
+  await expect(dialog).toBeVisible()
+  await expect(first).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(last).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(first).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await page.reload()
+  await expect(page.getByRole('button', { name: /^(設定|Settings)$/ })).toBeVisible()
+  await expect(dialog).toBeHidden()
+})
+
+test('Escape closes a settings popup and leaves the guide open', async ({ page }) => {
+  await page.goto('/')
+  const guide = page.getByRole('dialog', { name: /はじめてのセットアップ|First-time setup/ })
+  await guide.getByRole('button', { name: /はじめる|Get started/ }).click()
+  const addConnection = guide.locator('.connection-add-button')
+  await addConnection.click()
+  const popup = page.locator('.connection-popup')
+  await expect(popup.locator('.connection-name')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(popup).toBeHidden()
+  await expect(guide).toBeVisible()
+  await expect(addConnection).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(guide).toBeHidden()
+})
+
 test('first launch shows the setup guide, saves the AI connection and does not come back', async ({ page }) => {
   await page.route('http://127.0.0.1:12345/v1/models', route => route.fulfill({ json: { data: [{ id: 'fixture' }] } }))
   await page.goto('/')
