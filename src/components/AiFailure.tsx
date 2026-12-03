@@ -12,7 +12,7 @@ export function failureMessage(error: string, t: Copy, labels: ErrorCopy) {
 }
 
 export function AiFailure({ error, t, labels, onSettings, onRetry, paperId }: {
-  error: string; t: Copy; labels: ErrorCopy; onSettings: () => void; onRetry?: () => void; paperId?: string
+  error: string; t: Copy; labels: ErrorCopy; onSettings: () => void; onRetry: () => void; paperId?: string
 }) {
   if (documentErrors.has(error)) return <>
     <p class="error-text" role="alert">{t.errors[error]}</p>
@@ -25,7 +25,7 @@ export function AiFailure({ error, t, labels, onSettings, onRetry, paperId }: {
   return <div class="ai-failure">
     <p class="error-text" role="alert">{message} {hint}</p>
     {settings ? <button type="button" class="ghost" onClick={onSettings}>{labels.settings}</button>
-      : retry && onRetry && <button type="button" class="ghost" onClick={onRetry}>{labels.retry}</button>}
+      : retry && <button type="button" class="ghost" onClick={onRetry}>{labels.retry}</button>}
     <details><summary>{labels.details}</summary><pre>{error}</pre></details>
   </div>
 }
