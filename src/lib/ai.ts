@@ -98,7 +98,9 @@ export async function ocrPage(dataUrl: string, page: number): Promise<string> {
     { type: 'text', text: `This image is page ${page} of a PDF. OCR all visible text and return raw Markdown only. Preserve reading order, headings, lists, tables and captions. Do not summarize or add commentary. Do not wrap the output in code fences. Mark uncertain text with [?].` },
     { type: 'image_url', image_url: { url: dataUrl, detail: 'high' } },
   ] }])
-  return text.trim().replace(/^```(?:markdown)?\s*/i, '').replace(/\s*```$/, '')
+  const markdown = text.trim().replace(/^```(?:markdown)?\s*/i, '').replace(/\s*```$/, '')
+  if (!markdown.trim()) throw new Error('AI_INVALID_RESPONSE')
+  return markdown
 }
 
 const LANGUAGE = { ja: 'Japanese', en: 'English' }

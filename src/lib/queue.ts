@@ -4,6 +4,7 @@ import { aiConfigured, ocrPage, reviewPaper } from './ai'
 import { deleteScanCheckpoint, getPdf, getScanCheckpoint, saveScanCheckpoint, scanPdf, storePdf } from './pdf'
 import { loadPapers, patchPaper } from './store'
 import { scoreReview } from './score'
+import { aiErrorDetails } from './aiErrors'
 
 /** Text shorter than this after scanning cannot be reviewed meaningfully. */
 const MIN_REVIEW_CHARS = 200
@@ -33,8 +34,10 @@ export async function processPaper(paper: Paper, locale: Locale): Promise<void> 
       patchPaper(id, { state: 'scanning', progress: { step: 'scan', startedAt }, error: undefined })
       // Resume an interrupted or partly failed scan: finished pages are saved one by one and not read or OCR'd again.
       const pages = (await getScanCheckpoint(id).catch(() => undefined))?.pages || []
+      let ocrError: string | undefined
       const result = await scanPdf(stored.blob, {
         ocr: canOcr ? ocrPage : undefined,
+        onOcrError: error => { ocrError ??= aiErrorDetails(error) },
         onProgress: (done, total, ocr) => progress(ocr ? { step: 'ocr', done: done + 1, total } : { step: 'scan', done, total }),
         done: pages,
         onPage: async (n, page) => { pages[n - 1] = page; await saveScanCheckpoint({ id, pages }).catch(() => {}) },
@@ -43,11 +46,11 @@ export async function processPaper(paper: Paper, locale: Locale): Promise<void> 
       await storePdf({ ...stored, text })
       // Every page is final, so the stored text is all a later run needs.
       if (Array.from({ length: result.scan.scannedPages }, (_, i) => pages[i]).every(Boolean)) await deleteScanCheckpoint(id).catch(() => {})
-      patchPaper(id, { scan: result.scan, ...(result.title ? { title: result.title } : {}) })
+      patchPaper(id, { scan: result.scan, ocrError, ...(result.title ? { title: result.title } : {}) })
       if (text.replace(/\[Page \d+\]|\s/g, '').length < MIN_REVIEW_CHARS) {
         // Image-only PDF: rescan once an OCR model is available.
         await storePdf({ ...stored, text: '' })
-        throw new Error(!canOcr ? 'NEEDS_OCR' : result.scan.ocrFailed ? 'OCR_FAILED' : 'AI_NO_TEXT')
+        throw new Error(!canOcr ? 'NEEDS_OCR' : ocrError ?? 'AI_NO_TEXT')
       }
     }
     // Reviews start only when asked for; the paper may be read in understanding mode alone.
@@ -68,7 +71,7 @@ export async function processPaper(paper: Paper, locale: Locale): Promise<void> 
     const history = current?.review ? [current.review, ...(current.history || [])].slice(0, MAX_HISTORY) : current?.history
     patchPaper(id, { state: 'done', review, history, score: { total, decision, version }, progress: undefined, error: undefined, ...(review.title && title === paper.name.replace(/\.pdf$/i, '') ? { title: review.title } : {}) })
   } catch (error) {
-    const code = error instanceof Error ? error.message : String(error)
+    const code = aiErrorDetails(error)
     if (code === 'PDF_MISSING' && await getPdf(id).catch(() => undefined)) {
       patchPaper(id, { state: 'queued', progress: undefined, error: undefined })
       return

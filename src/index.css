@@ -29,6 +29,11 @@ h1, h2, p { margin: 0 }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px }
 .muted { color: var(--muted); font-size: .88rem }
 .error-text { color: var(--danger); margin: .75rem 0 }
+.ai-failure { margin-block: 0.65rem; }
+.ai-failure .error-text { margin-block: 0 0.35rem; }
+.ai-failure details { margin-block: 0.35rem; }
+.ai-failure pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 
 .shell { min-height: 100vh }
 .topbar { display: flex; align-items: center; justify-content: space-between; max-width: 860px; margin: 0 auto; padding: 1rem 1.25rem }

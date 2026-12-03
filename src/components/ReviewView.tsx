@@ -1,3 +1,5 @@
+import { AiFailure, type ErrorCopy } from './AiFailure'
+import { classifyAiError } from '../lib/aiErrors'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { ArrowLeft, Check, Copy, ExternalLink, RotateCw, Trash2, X } from 'lucide-preact'
 import type { Paper, ReviewResult } from '../types'
@@ -82,7 +84,10 @@ function Grounds({ score, t }: { score: ScoreBreakdown; t: CopyText }) {
   </section>
 }
 
-export function ReviewView({ paper, t, onBack, onMode, onRerun, onRemove }: { paper: Paper; t: CopyText; onBack: () => void; onMode: (mode: Mode) => void; onRerun: () => void; onRemove: () => void }) {
+export function ReviewView({ paper, t, errorLabels, onSettings, onOcrRetry, onBack, onMode, onRerun, onRemove }: {
+  paper: Paper; t: CopyText; errorLabels: ErrorCopy; onSettings: () => void; onOcrRetry: () => void
+  onBack: () => void; onMode: (mode: Mode) => void; onRerun: () => void; onRemove: () => void
+}) {
   const [text, setText] = useState<string | null>(null)
   const [url, setUrl] = useState('')
   const [confirming, setConfirming] = useState(false)
@@ -104,6 +109,9 @@ export function ReviewView({ paper, t, onBack, onMode, onRerun, onRemove }: { pa
   const r = reviews[version] || reviews[0]
   const score = useMemo(() => r && text !== null ? scoreReview(r, text, paper.scan) : null, [r, text, paper.scan])
   const busy = ['queued', 'scanning', 'reviewing'].includes(paper.state)
+  const error = paper.error || (paper.state === 'error' ? 'UNKNOWN' : undefined)
+  const kind = error && classifyAiError(error)
+  const hasRetry = kind === 'network' || kind === 'rate-limit' || kind === 'bad-response'
   const unreviewed = paper.state === 'scanned' && !paper.review
 
   return <article class="review">
@@ -113,14 +121,15 @@ export function ReviewView({ paper, t, onBack, onMode, onRerun, onRemove }: { pa
       <div class="actions">
         {url && <a class="ghost" href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} />{t.open}</a>}
         {r && <button class="ghost" onClick={() => { void navigator.clipboard.writeText(toMarkdown(paper, r, score, t)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }) }}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? t.copied : t.copyMd}</button>}
-        {!paper.sample && !unreviewed && <button class="ghost" disabled={busy} onClick={onRerun}><RotateCw size={15} />{paper.state === 'error' ? t.retry : paper.review ? t.rerun : t.startReview}</button>}
+        {!paper.sample && !unreviewed && !hasRetry && !(busy && error) && <button class="ghost" disabled={busy} onClick={onRerun}><RotateCw size={15} />{paper.review ? t.rerun : t.startReview}</button>}
         <button class={`ghost danger ${confirming ? 'confirming' : ''}`} onClick={() => confirming ? onRemove() : setConfirming(true)} onBlur={() => setConfirming(false)}><Trash2 size={15} />{confirming ? t.confirmRemove : t.remove}</button>
       </div>
     </div>
     <h1>{paper.sample && t.sample.label + ' · '}{paper.title}</h1>
     <p class="muted">{paper.name}{paper.scan && ' · ' + t.pages(paper.scan)}{r && !paper.sample && ' · ' + r.model}</p>
 
-    {paper.state === 'error' || paper.error ? <p class="error-text" role="alert">{t.errors[paper.error || 'UNKNOWN'] || t.errors.UNKNOWN}</p> : null}
+    {error ? <AiFailure key={error} error={error} t={t} labels={errorLabels} onSettings={onSettings} onRetry={onRerun} />
+      : !busy && paper.ocrError && <AiFailure key={paper.ocrError} error={paper.ocrError} t={t} labels={errorLabels} onSettings={onSettings} onRetry={onOcrRetry} />}
     {busy && !paper.error && <ProgressView paper={paper} t={t} />}
     {unreviewed && <section class="not-reviewed">
       <p class="muted">{t.notReviewed}</p>

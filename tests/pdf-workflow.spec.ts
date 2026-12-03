@@ -40,7 +40,7 @@ test('minimal UI on desktop and mobile', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.brand')).toHaveText('TC Papers')
   await expect(page.locator('.dropzone')).toBeVisible()
-  await expect(page.locator('button:visible, a:visible')).toHaveCount(5) // brand, theme, settings, dropzone, tc-pdf-viewer picker
+  await expect(page.locator('button:visible, a:visible')).toHaveCount(6) // brand, theme, settings, dropzone, viewer picker, sample paper
   await page.getByRole('button', { name: 'Switch to dark theme' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page.reload()
@@ -248,4 +248,26 @@ test('retry after a review failure does not scan again', async ({ page }) => {
   await expect(page.locator('.verdict .score-badge')).toHaveText(/\d+/, { timeout: 30_000 })
   expect(ocrCalls).toBe(1)
   expect(reviews).toBe(2)
+})
+
+test.describe('localized review recovery', () => {
+  test.use({ locale: 'zh-CN' })
+
+  test('explains a rejected key and opens AI settings', async ({ page }) => {
+    await configureAi(page)
+    await page.route(API + '/chat/completions', route => route.fulfill({
+      status: 401,
+      json: { error: { message: 'Incorrect API key provided', code: 'invalid_api_key' } },
+    }))
+    await page.goto('/')
+    await drop(page, [{ name: 'sparse.pdf', buffer: pdfFixture() }])
+    await startReview(page)
+    await expect(page.getByRole('alert')).toHaveText('AI 服务拒绝了您的凭据。 请在 AI 设置中检查密钥和访问权限。')
+    const details = page.locator('.ai-failure details')
+    await expect(details.locator('pre')).toBeHidden()
+    await details.getByText('详情').click()
+    await expect(details.locator('pre')).toContainText('Incorrect API key provided')
+    await page.getByRole('button', { name: '打开 AI 设置' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+  })
 })

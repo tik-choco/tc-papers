@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowUp, Check, ChevronDown, ChevronRight, Copy, Languages, 
 import type { Paper, Study, StudyPoint } from '../types'
 import type { Copy as CopyText, Locale } from '../copy'
 import { chatJson } from '../lib/ai'
+import { AiFailure, type ErrorCopy } from './AiFailure'
+import { aiErrorDetails } from '../lib/aiErrors'
 import { getPdf } from '../lib/pdf'
 import { loadPapers, patchPaper } from '../lib/store'
 import { ANSWER_SCHEMA, STORY_SCHEMA, STUDY_LANGS, TIDY_SCHEMA, TRANSLATION_SCHEMA, ancestorsOf, applyAnswer, applyTidy, applyTranslation, askMessage, askPrompt, loadCollapsed, loadStudyLang, saveCollapsed, parseStory, saveStudyLang, storyPrompt, storyReminder, studyTexts, studyToMarkdown, tidyMessage, tidyPrompt, translatePrompt, type StudyLang } from '../lib/study'
@@ -58,11 +60,11 @@ type Job = 'build' | 'ask' | 'translate' | 'tidy'
 
 const noneFresh = () => ({ nodes: new Set<string>(), edges: new Set<string>(), points: new Set<string>() })
 
-export function StudyView({ paper, t, locale, toolbarSlot, onBack, onMode }: { paper: Paper; t: CopyText; locale: Locale; toolbarSlot?: HTMLElement | null; onBack: () => void; onMode: (mode: Mode) => void }) {
+export function StudyView({ paper, t, errorLabels, onSettings, locale, toolbarSlot, onBack, onMode }: { paper: Paper; t: CopyText; errorLabels: ErrorCopy; onSettings: () => void; locale: Locale; toolbarSlot?: HTMLElement | null; onBack: () => void; onMode: (mode: Mode) => void }) {
   const study = paper.study
   const [selected, setSelected] = useState(study?.nodes[0]?.id || '')
   const [busy, setBusy] = useState<{ chars: number; job: Job } | null>(null)
-  const [error, setError] = useState('')
+  const [failure, setFailure] = useState<{ error: string; retry: () => void } | null>(null)
   const [question, setQuestion] = useState('')
   const [selection, setSelection] = useState<PdfSelection | null>(null)
   const [fresh, setFresh] = useState(noneFresh)
@@ -136,9 +138,9 @@ export function StudyView({ paper, t, locale, toolbarSlot, onBack, onMode }: { p
 
   async function run(name: Job, job: (onText: (full: string) => void) => Promise<void>) {
     if (busy) return
-    setBusy({ chars: 0, job: name }); setError(''); setTidied(null)
+    setBusy({ chars: 0, job: name }); setFailure(null); setTidied(null)
     try { await job(full => setBusy({ chars: full.length, job: name })) }
-    catch (e) { setError(e instanceof Error ? e.message : 'UNKNOWN') }
+    catch (error) { setFailure({ error: aiErrorDetails(error), retry: () => void run(name, job) }) }
     finally { setBusy(null) }
   }
 
@@ -312,7 +314,7 @@ export function StudyView({ paper, t, locale, toolbarSlot, onBack, onMode }: { p
 
   return <article class="study">
     {toolbarSlot ? createPortal(toolbar, toolbarSlot) : toolbar}
-    {error && <p class="error-text" role="alert">{t.errors[error] || t.errors.UNKNOWN}</p>}
+    {failure && <AiFailure error={failure.error} t={t} labels={errorLabels} onSettings={onSettings} onRetry={failure.retry} />}
     {study && storyLang !== lang && <div class="lang-note">
       <span>{t.study.langMismatch(STUDY_LANGS[storyLang as StudyLang]?.label || storyLang, STUDY_LANGS[lang].label)}</span>
       <button class="ghost" disabled={Boolean(busy)} onClick={() => void translate()}><Languages size={15} />{t.study.translate(STUDY_LANGS[lang].label)}</button>

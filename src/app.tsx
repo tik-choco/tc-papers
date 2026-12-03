@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { FileUp, Library, Moon, Settings2, Sun, X } from 'lucide-preact'
 import type { Paper } from './types'
-import { COPY, detectLocale, ZH_SAMPLE_COPY } from './copy'
+import { AiFailure, failureMessage } from './components/AiFailure'
+import { AI_ERROR_COPY, COPY, detectLocale, ZH_SAMPLE_COPY } from './copy'
 import { loadPapers, mutatePapers, patchPaper, subscribePapers } from './lib/store'
 import { acceptPdf, deletePdf, getPdf, storePdf } from './lib/pdf'
 import { isPending, processPaper } from './lib/queue'
@@ -24,7 +25,10 @@ const readMode = (): Mode => hashParams().get('mode') === 'study' ? 'study' : 'r
 
 export function App({ initialVaultCode = null }: { initialVaultCode?: string | null }) {
   const [locale] = useState(detectLocale)
-  const t = navigator.language.toLowerCase().startsWith('zh') ? { ...COPY.en, sample: ZH_SAMPLE_COPY } : COPY[locale]
+  const chinese = navigator.language.toLowerCase().startsWith('zh')
+  const t = chinese ? { ...COPY.en, sample: ZH_SAMPLE_COPY } : COPY[locale]
+  const errorLabels = AI_ERROR_COPY[chinese ? 'zh' : locale]
+  const openSettings = () => setSettings(true)
   const [papers, setPapers] = useState(loadPapers)
   const [selectedId, setSelectedId] = useState(readHash)
   const [mode, setMode] = useState(readMode)
@@ -125,13 +129,13 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
   }
 
   /** Starts the first review, or reviews again. */
-  async function rerun(paper: Paper) {
+  async function rerun(paper: Paper, ocrOnly = false) {
     // Retry resumes where it failed: a finished scan is kept and only the review runs again.
     // Pages whose OCR failed are rescanned; the others come from the scan checkpoint.
-    if (paper.state === 'error' && paper.scan?.ocrFailed) {
+    if ((ocrOnly || paper.state === 'error') && paper.scan?.ocrFailed) {
       const stored = await getPdf(paper.id).catch(() => undefined)
       if (stored) await storePdf({ ...stored, text: '' })
-      patchPaper(paper.id, { state: 'queued', error: undefined, scan: undefined, scanOnly: undefined })
+      patchPaper(paper.id, { state: 'queued', error: undefined, scan: undefined, ocrError: undefined, scanOnly: ocrOnly || undefined })
     } else patchPaper(paper.id, { state: 'queued', error: undefined, scanOnly: undefined })
   }
 
@@ -159,8 +163,11 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
     </header>
 
     <main class={studying ? 'wide' : ''}>
-      {selected && studying ? <StudyView paper={selected} t={t} locale={locale} toolbarSlot={toolbarSlot} onBack={() => select('')} onMode={m => select(selected.id, m)} />
-        : selected ? <ReviewView paper={selected} t={t} onBack={() => select('')} onMode={m => select(selected.id, m)} onRerun={() => void rerun(selected)} onRemove={() => remove(selected)} /> : <>
+      {selected && studying && !['queued', 'scanning', 'reviewing'].includes(selected.state) && (selected.ocrError || selected.error === 'NEEDS_OCR') &&
+        <AiFailure error={selected.ocrError || 'NEEDS_OCR'} t={t} labels={errorLabels} onSettings={openSettings}
+          onRetry={() => void rerun(selected, true)} />}
+      {selected && studying ? <StudyView key={selected.id} paper={selected} errorLabels={errorLabels} onSettings={openSettings} t={t} locale={locale} toolbarSlot={toolbarSlot} onBack={() => select('')} onMode={m => select(selected.id, m)} />
+        : selected ? <ReviewView paper={selected} t={t} errorLabels={errorLabels} onSettings={openSettings} onOcrRetry={() => void rerun(selected, true)} onBack={() => select('')} onMode={m => select(selected.id, m)} onRerun={() => void rerun(selected, Boolean(selected.scanOnly && selected.ocrError && selected.state === 'error'))} onRemove={() => remove(selected)} /> : <>
         <button class="dropzone" onClick={() => fileRef.current?.click()}>
           <FileUp size={28} strokeWidth={1.5} />
           <strong>{t.drop}</strong>
@@ -172,12 +179,12 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
           {papers.map(paper => <li key={paper.id}>
             <button onClick={() => select(paper.id)}>
               {paper.state === 'done' && paper.score ? <span class={`score-badge d-${paper.score.decision}`}>{paper.score.total}</span>
-                : paper.state === 'scanned' ? <span class="score-badge pending">–</span>
-                : <span class={`score-badge pending ${paper.state === 'error' || paper.error ? 'failed' : ''}`}>{paper.state === 'error' || paper.error ? '!' : <span class="spinner" />}</span>}
+                : paper.state === 'scanned' && !paper.ocrError ? <span class="score-badge pending">–</span>
+                : <span class={`score-badge pending ${paper.state === 'error' || paper.error || paper.ocrError ? 'failed' : ''}`}>{paper.state === 'error' || paper.error || paper.ocrError ? '!' : <span class="spinner" />}</span>}
               <span class="p-main">
                 <span class="p-title">{paper.sample && t.sample.label + ' · '}{paper.title}</span>
-                <span class="muted">{paper.state === 'done' && paper.score ? t.decisions[paper.score.decision as keyof typeof t.decisions]
-                  : paper.error ? t.errors[paper.error] || t.errors.UNKNOWN : progressText(paper, t)}</span>
+                <span class="muted">{paper.state === 'done' && paper.score && !paper.ocrError ? t.decisions[paper.score.decision as keyof typeof t.decisions]
+                  : (paper.error || paper.ocrError) ? failureMessage((paper.error || paper.ocrError)!, t, errorLabels) : progressText(paper, t)}</span>
               </span>
             </button>
           </li>)}

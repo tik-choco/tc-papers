@@ -70,6 +70,7 @@ export interface Paper {
   scanOnly?: boolean
   progress?: Progress
   error?: string
+  ocrError?: string
   scan?: ScanInfo
   review?: ReviewResult
   /** Earlier reviews of the same PDF, newest first (kept when re-reviewing). */

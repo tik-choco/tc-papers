@@ -87,6 +87,7 @@ export async function openDocument(blob: Blob) {
 export interface ScanOptions {
   /** OCR one rendered page (JPEG data URL). Omit when no OCR model is available. */
   ocr?: (dataUrl: string, page: number) => Promise<string>
+  onOcrError?: (error: unknown) => void
   onProgress?: (done: number, total: number, ocr: boolean) => void
   /** Pages finished by an earlier, interrupted scan; these are reused instead of read again. */
   done?: readonly (ScanPage | null)[]
@@ -98,7 +99,7 @@ export interface ScanOptions {
  * Text layer first; pages without one are rendered and OCR'd (same approach as tc-pdf-viewer,
  * but only for pages that need it). Output uses [Page N] markers so evidence can cite pages.
  */
-export async function scanPdf(blob: Blob, { ocr, onProgress, done = [], onPage }: ScanOptions = {}): Promise<{ text: string; title: string; scan: ScanInfo }> {
+export async function scanPdf(blob: Blob, { ocr, onOcrError, onProgress, done = [], onPage }: ScanOptions = {}): Promise<{ text: string; title: string; scan: ScanInfo }> {
   const task = await openDocument(blob)
   try {
     const doc = await task.promise.catch(() => { throw new Error('PDF_READ_FAILED') })
@@ -131,7 +132,7 @@ export async function scanPdf(blob: Blob, { ocr, onProgress, done = [], onPage }
         context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height)
         await page.render({ canvas, canvasContext: context, viewport }).promise
         try { pageText = await ocr(canvas.toDataURL('image/jpeg', 0.85), n); ocrPages++; final = true }
-        catch { if (++ocrFailed >= 2 && !ocrPages) ocr = undefined } // e.g. a text-only model: stop retrying
+        catch (error) { onOcrError?.(error); if (++ocrFailed >= 2 && !ocrPages) ocr = undefined } // e.g. a text-only model: stop retrying
         canvas.width = canvas.height = 0
       }
       page.cleanup()

@@ -205,3 +205,48 @@ export type Copy = typeof COPY.ja
 export const ZH_SAMPLE_COPY: Copy['sample'] = {
   try: '试读示例论文', label: '示例', loading: '正在加载示例…', error: '无法加载示例论文。',
 }
+
+export const AI_ERROR_COPY = {
+  en: {
+    settings: 'Open AI settings', retry: 'Retry', details: 'Details',
+    kinds: {
+      'not-configured': ['No AI connection is set up for this task.', 'Choose a connection and model for this task in AI settings.'],
+      auth: ['The AI service rejected your credentials.', 'Check your key and access in AI settings.'],
+      network: ['Could not reach the AI service.', 'Check your internet connection and service address, then try again.'],
+      'rate-limit': ['The AI service is receiving too many requests.', 'Wait a moment before trying again.'],
+      'too-long': ['This paper is too long for the selected model.', 'Try a model that can read more text at once.'],
+      'no-vision': ['The selected model cannot read images in this PDF.', 'Choose a model that accepts images for scanned pages in AI settings.'],
+      'bad-response': ['The app could not read the AI reply.', 'Try again to request a new reply.'],
+      unknown: ['The AI request failed.', 'Open Details for more information if you report the issue.'],
+    },
+  },
+  ja: {
+    settings: 'AI 設定を開く', retry: '再試行', details: '詳細',
+    kinds: {
+      'not-configured': ['この機能の AI 接続が設定されていません。', 'AI 設定で接続先とモデルを選んでください。'],
+      auth: ['AI サービスが認証情報を受け付けませんでした。', 'AI 設定でキーとアクセス権を確認してください。'],
+      network: ['AI サービスに接続できませんでした。', 'インターネット接続とサービスのアドレスを確認してから再試行してください。'],
+      'rate-limit': ['AI サービスへのリクエストが多すぎます。', '少し待ってから再試行してください。'],
+      'too-long': ['選択したモデルで読むには、この論文は長すぎます。', '一度により多くの文章を読めるモデルを試してください。'],
+      'no-vision': ['選択したモデルでは、この PDF の画像を読み取れません。', 'AI 設定で、スキャンしたページ用に画像を読み取れるモデルを選んでください。'],
+      'bad-response': ['AI の返答を読み取れませんでした。', '再試行して新しい返答を取得してください。'],
+      unknown: ['AI へのリクエストに失敗しました。', '問題を報告する場合は、詳細を開いて内容を確認してください。'],
+    },
+  },
+  zh: {
+    settings: '打开 AI 设置', retry: '重试', details: '详情',
+    kinds: {
+      'not-configured': ['此功能尚未配置 AI 连接。', '请在 AI 设置中选择连接和模型。'],
+      auth: ['AI 服务拒绝了您的凭据。', '请在 AI 设置中检查密钥和访问权限。'],
+      network: ['无法连接到 AI 服务。', '请检查网络连接和服务地址，然后重试。'],
+      'rate-limit': ['发送给 AI 服务的请求过多。', '请稍等片刻再重试。'],
+      'too-long': ['这篇论文太长，所选模型无法处理。', '请尝试可以一次读取更多文本的模型。'],
+      'no-vision': ['所选模型无法读取此 PDF 中的图像。', '请在 AI 设置中为扫描页面选择支持图像的模型。'],
+      'bad-response': ['应用无法读取 AI 的回复。', '请重试以获取新的回复。'],
+      unknown: ['AI 请求失败。', '如需报告问题，请打开详情查看更多信息。'],
+    },
+  },
+} satisfies Record<Locale | 'zh', {
+  settings: string; retry: string; details: string
+  kinds: Record<import('./lib/aiErrors').AiErrorKind, [string, string]>
+}>

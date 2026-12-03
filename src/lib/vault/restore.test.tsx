@@ -4,7 +4,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render } from 'preact'
 import { act } from 'preact/test-utils'
-import { COPY } from '../../copy'
+import { AI_ERROR_COPY, COPY } from '../../copy'
 import { ReviewView } from '../../components/ReviewView'
 import { createVaultAdapter } from './adapter'
 import { VAULT_META_KEY } from './metadata'
@@ -60,7 +60,8 @@ it('shows a restored review when its oversized PDF was omitted from the vault', 
   host = document.createElement('div')
   document.body.append(host)
   await act(async () => {
-    render(<ReviewView paper={loadPapers()[0]} t={COPY.en}
+    render(<ReviewView paper={loadPapers()[0]} t={COPY.en} errorLabels={AI_ERROR_COPY.en}
+      onSettings={() => {}} onOcrRetry={() => {}}
       onBack={() => {}} onMode={() => {}} onRerun={() => {}} onRemove={() => {}} />, host!)
     await new Promise(resolve => setTimeout(resolve, 25))
   })
