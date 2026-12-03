@@ -37,6 +37,7 @@ export const COPY = {
     howScored: '算出方法', formula: '各観点 1–5 を根拠の確認率で中立 (3) 側へ補正 → 重み付き平均を 0–100 に換算 (90%) + 構成チェック (10%) → 致命的欠陥などで上限。',
     pages: (scan: { pages: number; scannedPages: number; ocrPages: number; truncated: boolean }) => `${scan.pages} ページ` + (scan.truncated ? `（先頭 ${scan.scannedPages} ページを評価）` : '') + (scan.ocrPages ? ` · OCR ${scan.ocrPages} ページ` : ''),
     startReview: 'レビューを開始', notReviewed: 'まだレビューしていません。理解モードだけで使うこともできます。', rerun: '再レビュー', retry: '再試行', open: 'PDF を開く', remove: '削除', confirmRemove: 'もう一度押すと削除', copyMd: 'Markdown をコピー', copied: 'コピーしました',
+    makePresentation: 'この論文から発表資料を作る', presenterSource: '論文の出典', presenterPaperText: '論文本文', presenterShareError: 'Presenter に資料を渡せませんでした。もう一度お試しください。',
     duplicate: '登録済みの PDF です',
     steps: { scan: '本文スキャン', review: 'AI 査読', score: '採点' },
     progress: {
@@ -139,6 +140,7 @@ export const COPY = {
     howScored: 'How this is scored', formula: 'Each 1–5 criterion is pulled toward neutral (3) by the share of its quotes found in the paper → weighted mean mapped to 0–100 (90%) + structure check (10%) → caps for fatal flaws.',
     pages: (scan: { pages: number; scannedPages: number; ocrPages: number; truncated: boolean }) => `${scan.pages} pages` + (scan.truncated ? ` (first ${scan.scannedPages} reviewed)` : '') + (scan.ocrPages ? ` · OCR ${scan.ocrPages}` : ''),
     startReview: 'Start review', notReviewed: 'Not reviewed yet. You can also use it in understanding mode only.', rerun: 'Review again', retry: 'Retry', open: 'Open PDF', remove: 'Delete', confirmRemove: 'Click again to delete', copyMd: 'Copy Markdown', copied: 'Copied',
+    makePresentation: 'Create a presentation from this paper', presenterSource: 'Paper source', presenterPaperText: 'Paper text', presenterShareError: 'Could not share the material with Presenter. Try again.',
     duplicate: 'Already added',
     steps: { scan: 'Scan text', review: 'AI review', score: 'Score' },
     progress: {
@@ -241,6 +243,7 @@ export const COPY = {
     howScored: '评分方法', formula: '根据能在原文中核实的引文比例，将各项 1–5 分的评分向中间值（3 分）调整。加权平均分换算为 0–100 分后占 90%，结构检查占 10%。致命缺陷等情况会限制总分。',
     pages: (scan: { pages: number; scannedPages: number; ocrPages: number; truncated: boolean }) => `${scan.pages} 页` + (scan.truncated ? `（仅评估前 ${scan.scannedPages} 页）` : '') + (scan.ocrPages ? ` · OCR ${scan.ocrPages} 页` : ''),
     startReview: '开始评审', notReviewed: '尚未评审。也可以直接使用理解模式。', rerun: '重新评审', retry: '重试', open: '打开 PDF', remove: '删除', confirmRemove: '再次点击以删除', copyMd: '复制 Markdown', copied: '已复制',
+    makePresentation: '用这篇论文制作演示文稿', presenterSource: '论文来源', presenterPaperText: '论文正文', presenterShareError: '无法将资料发送到 Presenter，请重试。',
     duplicate: '此 PDF 已添加',
     steps: { scan: '扫描正文', review: 'AI 评审', score: '评分' },
     progress: {

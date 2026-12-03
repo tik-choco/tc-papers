@@ -1,9 +1,10 @@
 import { AiFailure, type ErrorCopy } from './AiFailure'
 import { classifyAiError } from '../lib/aiErrors'
 import { useEffect, useMemo, useState } from 'preact/hooks'
-import { ArrowLeft, Check, Copy, ExternalLink, RotateCw, Trash2, X } from 'lucide-preact'
+import { ArrowLeft, Check, Copy, ExternalLink, Presentation, RotateCw, Trash2, X } from 'lucide-preact'
 import type { Paper, ReviewResult } from '../types'
 import { getPdf } from '../lib/pdf'
+import { paperSourceUrl, shareReviewWithPresenter } from '../lib/presenter'
 import { CRITERIA, DECISION_BANDS, scoreReview, type ScoreBreakdown } from '../lib/score'
 import type { Copy as CopyText } from '../copy'
 import { ProgressView } from './ProgressView'
@@ -101,6 +102,7 @@ export function ReviewView({ paper, t, errorLabels, onSettings, onOcrRetry, onBa
   const [url, setUrl] = useState('')
   const [confirming, setConfirming] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [presenterError, setPresenterError] = useState(false)
   const [version, setVersion] = useState(0)
   useEffect(() => {
     let alive = true, objectUrl = ''
@@ -123,6 +125,20 @@ export function ReviewView({ paper, t, errorLabels, onSettings, onOcrRetry, onBa
   const hasRetry = kind === 'network' || kind === 'rate-limit' || kind === 'bad-response'
   const unreviewed = paper.state === 'scanned' && !paper.review
 
+  function openPresenter() {
+    if (!r) return
+    const title = paper.title.trim() || r.title.trim() || paper.name
+    const sourceUrl = paperSourceUrl(paper.name, text ?? '')
+    const markdown = [
+      toMarkdown(paper, r, score, t),
+      ...(sourceUrl ? [`[${t.presenterSource}](${sourceUrl})`] : []),
+      ...(text?.trim() ? [`## ${t.presenterPaperText}\n\n${text.trim()}`] : []),
+    ].join('\n\n')
+    const shared = shareReviewWithPresenter(title, markdown, r.createdAt, sourceUrl)
+    setPresenterError(!shared)
+    if (shared) window.open('/tc-presenter/', '_blank', 'noopener')
+  }
+
   return <article class="review">
     <div class="review-top">
       <button class="ghost" onClick={onBack}><ArrowLeft size={16} />{t.back}</button>
@@ -130,10 +146,12 @@ export function ReviewView({ paper, t, errorLabels, onSettings, onOcrRetry, onBa
       <div class="actions">
         {url && <a class="ghost" href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} />{t.open}</a>}
         {r && <button class="ghost" onClick={() => { void navigator.clipboard.writeText(toMarkdown(paper, r, score, t)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }) }}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? t.copied : t.copyMd}</button>}
+        {r && <button class="ghost" onClick={openPresenter}><Presentation size={15} />{t.makePresentation}</button>}
         {!paper.sample && !unreviewed && !hasRetry && !(busy && error) && <button class="ghost" disabled={busy} onClick={onRerun}><RotateCw size={15} />{paper.review ? t.rerun : t.startReview}</button>}
         <button class={`ghost danger ${confirming ? 'confirming' : ''}`} onClick={() => confirming ? onRemove() : setConfirming(true)} onBlur={() => setConfirming(false)}><Trash2 size={15} />{confirming ? t.confirmRemove : t.remove}</button>
       </div>
     </div>
+    {presenterError && <p role="alert">{t.presenterShareError}</p>}
     <h1>{paper.sample && t.sample.label + ' · '}{paper.title}</h1>
     <p class="muted">{paper.name}{paper.scan && ' · ' + t.pages(paper.scan)}{r && !paper.sample && ' · ' + r.model}</p>
 

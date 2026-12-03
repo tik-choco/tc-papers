@@ -1,3 +1,4 @@
+import { createSharedBus } from '@tik-choco/mistseed/bus'
 import { Blob as NodeBlob } from 'node:buffer'
 import { webcrypto } from 'node:crypto'
 import { IDBFactory } from 'fake-indexeddb'
@@ -78,6 +79,16 @@ it('shows a restored review when its oversized PDF was omitted from the vault', 
   const history = host.querySelector('select')!
   await act(async () => { history.value = '1'; history.dispatchEvent(new Event('change', { bubbles: true })) })
   expect(host.textContent).toContain('Earlier saved review')
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+  const presenterButton = Array.from(host.querySelectorAll('button')).find(button => button.textContent === COPY.en.makePresentation)!
+  await act(async () => presenterButton.click())
+  expect(open).toHaveBeenCalledWith('/tc-presenter/', '_blank', 'noopener')
+  expect(createSharedBus('tc-presenter').read('note-article')).toMatchObject({
+    from: 'tc-papers',
+    cid: '',
+    meta: { title: 'Paper', format: 'markdown', text: expect.stringContaining('Earlier saved review') },
+  })
+  expect(copy).toHaveBeenCalledTimes(1)
 })
 
 it('can delete a legacy paper at storage quota with the vault off', () => {
