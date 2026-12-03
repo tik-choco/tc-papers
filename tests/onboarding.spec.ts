@@ -1,5 +1,40 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
+import axe from 'axe-core'
 import { pdfFixture } from './pdf-fixture'
+
+async function expectReadableContrast(page: Page, state: string) {
+  const violations = await page.evaluate(async () => {
+    const { axe } = window as Window & { axe?: typeof import('axe-core') }
+    if (!axe) throw new Error('axe did not load')
+    const { violations } = await axe.run({ runOnly: ['color-contrast'] })
+    return violations.flatMap(({ nodes }) =>
+      nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
+    )
+  })
+  expect.soft(violations, state).toEqual([])
+}
+
+for (const theme of ['light', 'dark']) {
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    test(`welcome guide and empty library contrast in ${theme} at ${viewport.width}×${viewport.height}`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.addInitScript(theme => localStorage.setItem('tc-papers:theme', theme), theme)
+      await page.goto('/')
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      const guide = page.getByRole('dialog', { name: /はじめてのセットアップ|First-time setup/ })
+      await expect(guide).toBeVisible()
+      await page.evaluate(axe.source)
+      await guide.evaluate(async element => {
+        await Promise.all(element.getAnimations().map(animation => animation.finished))
+      })
+      await expectReadableContrast(page, 'Welcome guide')
+      await guide.getByRole('button', { name: /閉じる|Close/ }).click()
+      await expect(guide).toBeHidden()
+      await expect(page.locator('.dropzone.empty')).toBeVisible()
+      await expectReadableContrast(page, 'Empty library')
+    })
+  }
+}
 
 test('the first-run guide keeps keyboard focus inside and remembers Escape dismissal', async ({ page }) => {
   await page.goto('/')

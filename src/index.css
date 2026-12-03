@@ -165,6 +165,9 @@ main { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 4rem }
 .modal-foot { display: flex; justify-content: flex-end; margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--border) }
 
 /* First-run onboarding wizard (components/Onboarding.tsx) */
+.modal-backdrop:has(> .ob-card) { background: #0002 }
+.ob-card, .dropzone.empty, .dropzone.empty ~ .from-viewer { --muted: #505d55 }
+[data-theme="dark"] :is(.ob-card, .dropzone.empty, .dropzone.empty ~ .from-viewer) { --muted: #adbbb3 }
 .ob-card { position: relative; width: min(560px, 100%); max-height: min(90vh, 720px); display: flex; flex-direction: column; border-radius: 16px; background: var(--surface); box-shadow: 0 12px 40px #0003; overflow: hidden; animation: ob-in .18s ease-out }
 @keyframes ob-in { from { opacity: 0; transform: scale(.97) } }
 .ob-close { position: absolute; top: .6rem; right: .6rem }
