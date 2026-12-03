@@ -10,6 +10,7 @@ export function progressText(paper: Paper, t: Copy): string {
   if (p.step === 'scan') return t.progress.scan(p.done, p.total)
   if (p.step === 'ocr') return t.progress.ocr(p.done, p.total)
   if (p.step === 'send') return t.progress.send(p.chars)
+  if (p.step === 'judge') return t.progress.judge
   const field = p.field && (t.fields[p.field] || t.criteria[p.field as keyof typeof t.criteria])
   return t.progress.generate(p.chars, field)
 }
@@ -27,7 +28,7 @@ function useElapsed(startedAt?: string) {
 export function ProgressView({ paper, t }: { paper: Paper; t: Copy }) {
   const p = paper.progress
   const elapsed = useElapsed(p?.startedAt)
-  const current = paper.state === 'reviewing' ? 1 : paper.state === 'scanning' ? 0 : -1
+  const current = p?.step === 'judge' ? 2 : paper.state === 'reviewing' ? 1 : paper.state === 'scanning' ? 0 : -1
   const steps = [t.steps.scan, t.steps.review, t.steps.score]
   const ratio = p?.total && (p.step === 'scan' || p.step === 'ocr') ? (p.done || 0) / p.total : null
   return <section class="progress" aria-live="polite">

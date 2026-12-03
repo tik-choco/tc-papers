@@ -5,6 +5,7 @@ import { deleteScanCheckpoint, getPdf, getScanCheckpoint, saveScanCheckpoint, sc
 import { loadPapers, patchPaper } from './store'
 import { scoreReview } from './score'
 import { aiErrorDetails } from './aiErrors'
+import { withDecision } from './decision'
 
 /** Text shorter than this after scanning cannot be reviewed meaningfully. */
 const MIN_REVIEW_CHARS = 200
@@ -59,12 +60,14 @@ export async function processPaper(paper: Paper, locale: Locale): Promise<void> 
     if (!aiConfigured('review')) { patchPaper(id, { state: 'queued', progress: undefined, error: 'AI_NOT_CONFIGURED' }); return }
     patchPaper(id, { state: 'reviewing', progress: { step: 'send', chars: text.length, startedAt }, error: undefined })
     let lastWrite = 0
-    const review = await reviewPaper(text, locale, (chars, field) => {
+    const written = await reviewPaper(text, locale, (chars, field) => {
       const now = Date.now()
       if (now - lastWrite < STREAM_UPDATE_MS) return
       lastWrite = now
       progress({ step: 'generate', chars, field })
     })
+    // With a decision model chosen, it rates each criterion; without one, or if it fails, the review's own ratings are used.
+    const review = await withDecision(text, written, () => progress({ step: 'judge' }))
     const { total, decision, version } = scoreReview(review, text, scan)
     // Keep the review being replaced so re-reviewing never loses a result.
     const current = loadPapers().find(p => p.id === id)

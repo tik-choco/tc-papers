@@ -23,8 +23,17 @@ function bandOf(score: ScoreBreakdown) {
   return { min: DECISION_BANDS[index]!.min, max: index > 0 ? DECISION_BANDS[index - 1]!.min : null }
 }
 
+/** Ratings from the review model are whole numbers; a decision model's are probability-weighted. */
+const rawText = (value: number) => Number.isInteger(value) ? String(value) : fmt(value)
+
 function capReasons(score: ScoreBreakdown, t: CopyText) {
+  const gates = score.gates
+  if (gates) return score.caps.map(cap => cap === 'unsound' ? t.capUnsoundGate(pct(gates.unsound)) : t.capFatalGate(pct(gates.fatal)))
   return score.caps.map(cap => cap === 'unsound' ? t.capUnsound(fmt(score.criteria.find(c => c.id === 'soundness')!.adjusted)) : t.capFatal)
+}
+
+function scoredBy(score: ScoreBreakdown, review: ReviewResult, t: CopyText) {
+  return score.method === 'decision' ? t.scoredBy.decision(review.decision?.model || '?') : t.scoredBy.review
 }
 
 function toMarkdown(paper: Paper, r: ReviewResult, score: ScoreBreakdown | null, t: CopyText) {
@@ -33,11 +42,11 @@ function toMarkdown(paper: Paper, r: ReviewResult, score: ScoreBreakdown | null,
   const present = score?.structure.filter(s => s.present).length ?? 0
   return [
     `# ${paper.title}`, '',
-    ...(score ? [`**${t.score}: ${score.total}/100 (${t.decisions[score.decision]})** · ${t.confidence} ${pct(score.confidence)}%`, ''] : []),
+    ...(score ? [`**${t.score}: ${score.total}/100 (${t.decisions[score.decision]})** · ${t.confidence} ${pct(score.confidence)}%`, '', `_${scoredBy(score, r, t)}_`, ''] : []),
     ...(r.overall ? [`## ${t.overall}`, r.overall, ''] : []),
     ...(score ? [`## ${t.grounds}`, '',
       `| ${t.cols.criterion} | ${t.cols.raw} | ${t.cols.verified} | ${t.cols.adjusted} | ${t.cols.weight} | ${t.cols.points} |`, '|---|---|---|---|---|---|',
-      ...score.criteria.map(c => `| ${t.criteria[c.id]} | ${c.raw} | ${c.verified}/${c.quotes} | ${fmt(c.adjusted)} | ${pct(c.weight)}% | ${fmt(c.points)} |`),
+      ...score.criteria.map(c => `| ${t.criteria[c.id]} | ${rawText(c.raw)} | ${c.verified}/${c.quotes} | ${fmt(c.adjusted)} | ${pct(c.weight)}% | ${fmt(c.points)} |`),
       `| ${t.structureRow(present, score.structure.length)} | | | | 10% | ${fmt(score.structurePoints)} |`,
       `| **${t.subtotal}** | | | | | **${fmt(score.uncapped)}** |`, '',
       ...capReasons(score, t).map(reason => '- ' + reason),
@@ -63,7 +72,7 @@ function Grounds({ score, t }: { score: ScoreBreakdown; t: CopyText }) {
       <thead><tr><th>{t.cols.criterion}</th><th>{t.cols.raw}</th><th>{t.cols.verified}</th><th>{t.cols.adjusted}</th><th>{t.cols.weight}</th><th>{t.cols.points}</th></tr></thead>
       <tbody>
         {score.criteria.map(c => <tr key={c.id}>
-          <td>{t.criteria[c.id]}</td><td>{c.raw}</td>
+          <td>{t.criteria[c.id]}</td><td>{rawText(c.raw)}</td>
           <td class={c.quotes && c.verified === c.quotes ? 'ok' : 'ng'}>{c.verified}/{c.quotes}</td>
           <td>{fmt(c.adjusted)}</td><td>{pct(c.weight)}%</td><td>{fmt(c.points)}</td>
         </tr>)}
@@ -80,7 +89,7 @@ function Grounds({ score, t }: { score: ScoreBreakdown; t: CopyText }) {
       <i style={{ left: `${score.total}%` }} />
     </div>
     <p class="muted small">{t.adjustNote}</p>
-    <p class="muted small">{t.confidence} {pct(score.confidence)}% = {t.confidenceWhy(pct(f.self), pct(0.5 + 0.5 * f.verifiedRatio))}{f.truncated && ' × ' + t.truncatedNote}{f.mostlyOcr && ' × ' + t.ocrNote}</p>
+    <p class="muted small">{t.confidence} {pct(score.confidence)}% = {(score.method === 'decision' ? t.confidenceWhyDecision : t.confidenceWhy)(pct(f.self), pct(0.5 + 0.5 * f.verifiedRatio))}{f.truncated && ' × ' + t.truncatedNote}{f.mostlyOcr && ' × ' + t.ocrNote}</p>
   </section>
 }
 
@@ -153,6 +162,7 @@ export function ReviewView({ paper, t, errorLabels, onSettings, onOcrRetry, onBa
           <strong>{t.decisions[score.decision]}</strong>
           <span class="muted">{t.confidence} {pct(score.confidence)}%</span>
           {score.caps.map(cap => <span class="cap">{t.caps[cap]}</span>)}
+          <small class="muted scored-by">{scoredBy(score, r, t)}</small>
         </div>
       </section>}
 
@@ -169,7 +179,7 @@ export function ReviewView({ paper, t, errorLabels, onSettings, onOcrRetry, onBa
             <summary>
               <span class="c-name">{t.criteria[criterion.id]} <small>{t.weight} {pct(criterion.weight)}%</small></span>
               {c && <span class="bar"><span style={{ width: `${(c.adjusted - 1) / 4 * 100}%` }} /></span>}
-              <span class="c-score">{c ? <>{fmt(c.adjusted)}<small>{c.raw !== c.adjusted ? ` (${c.raw})` : ''}</small></> : rating.score}</span>
+              <span class="c-score">{c ? <>{fmt(c.adjusted)}<small>{c.raw !== c.adjusted ? ` (${rawText(c.raw)})` : ''}</small></> : rating.score}</span>
             </summary>
             {rating.rationale && <p><MathText text={rating.rationale} /></p>}
             {rating.evidence.length > 0 && <ul class="evidence">{rating.evidence.map((e, i) => <li key={i} class={c ? c.checks[i] ? 'ok' : 'ng' : undefined} title={c ? c.checks[i] ? t.verified : t.unverified : undefined}>

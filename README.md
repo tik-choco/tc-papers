@@ -19,6 +19,8 @@ Live: https://tik-choco.github.io/tc-papers/
 
 Uses the shared mistai settings of the tc apps: any OpenAI-compatible API, or AI Network (P2P). You can skip AI setup when the guide opens on first launch. The guide opens again when a PDF import, review, or Understanding action needs a connection you haven’t configured. The PDF text and page images are sent to the AI you choose.
 
+**System One decision model (optional)**: pick a System One model under “System One decision model” in AI settings, either over HTTP or shared in a room. It suggests what to read next and also rates each review criterion as probabilities, which makes scores steadier from run to run. It also decides whether the score is capped for unsound methods or a fatal flaw. Quotes are still checked against the paper. Without a decision model, or if it can’t answer, scores come from the review model’s ratings as before. Each review shows which way it was scored. Use the test button in the same settings tab to check the connection. The beginning of the PDF text and the review summary are sent to the decision model.
+
 Reading suggestions setup and troubleshooting ([English](docs/reading-suggestions.md) | [日本語](docs/reading-suggestions.ja.md) | [中文](docs/reading-suggestions.zh.md))
 
 ## Development

@@ -1,4 +1,4 @@
-import type { CriterionId, Evidence, ReviewResult, ScanInfo } from '../types'
+import type { CriterionId, DecisionJudgement, Evidence, ReviewResult, ScanInfo } from '../types'
 
 /**
  * Evaluation function.
@@ -13,16 +13,36 @@ import type { CriterionId, Evidence, ReviewResult, ScanInfo } from '../types'
  * 2. Weighted mean of adjusted criteria, mapped to 0–100.
  * 3. Structure completeness (detected locally from the text) contributes 10%.
  * 4. Gates: unsound methodology caps at 40, any fatal flaw caps at 45.
+ *
+ * When a System One decision model judged the review (review.decision), its per-criterion
+ * level probabilities replace the reviewer's 1–5 ratings and self-reported confidence, and
+ * its yes/no probabilities decide the gates. Quotes still come from the reviewer.
  */
-export const SCORER_VERSION = 1
+export const SCORER_VERSION = 2
 
-export const CRITERIA: { id: CriterionId; weight: number; anchors: string }[] = [
-  { id: 'soundness', weight: 0.25, anchors: 'Are methods, derivations and claims technically correct and justified? 1 = major errors or unsupported central claims, 3 = mostly correct with notable gaps, 5 = rigorous with no identifiable errors.' },
-  { id: 'evidence', weight: 0.2, anchors: 'Do experiments/data/proofs actually support the claims (baselines, ablations, statistics, sample size)? 1 = no or anecdotal evidence, 3 = supports main claim with missing controls, 5 = strong, well-controlled, statistically sound.' },
-  { id: 'novelty', weight: 0.2, anchors: 'How new is the contribution relative to cited prior work? 1 = known or incremental re-packaging, 3 = meaningful but expected extension, 5 = clearly new idea or result.' },
-  { id: 'significance', weight: 0.15, anchors: 'Impact if the claims hold. 1 = negligible, 3 = useful to a sub-community, 5 = likely to change practice or open a direction.' },
-  { id: 'clarity', weight: 0.1, anchors: 'Organization, precision of writing, figures, definitions. 1 = hard to follow, 3 = understandable with effort, 5 = clear and precise.' },
-  { id: 'reproducibility', weight: 0.1, anchors: 'Could an expert reproduce the work (details, hyperparameters, code/data availability)? 1 = key details missing, 3 = partially, 5 = fully specified with artifacts.' },
+/** A gate applies only when the decision model puts its probability above this. */
+export const GATE_THRESHOLD = 0.6
+
+export interface Criterion {
+  id: CriterionId
+  weight: number
+  question: string
+  /** Descriptions of levels 1, 3 and 5. */
+  levels: [string, string, string]
+  /** The question and its anchored levels as one line, as the reviewer sees it. */
+  anchors: string
+}
+
+const criterion = (id: CriterionId, weight: number, question: string, levels: Criterion['levels']): Criterion =>
+  ({ id, weight, question, levels, anchors: `${question} 1 = ${levels[0]}, 3 = ${levels[1]}, 5 = ${levels[2]}.` })
+
+export const CRITERIA: Criterion[] = [
+  criterion('soundness', 0.25, 'Are methods, derivations and claims technically correct and justified?', ['major errors or unsupported central claims', 'mostly correct with notable gaps', 'rigorous with no identifiable errors']),
+  criterion('evidence', 0.2, 'Do experiments/data/proofs actually support the claims (baselines, ablations, statistics, sample size)?', ['no or anecdotal evidence', 'supports main claim with missing controls', 'strong, well-controlled, statistically sound']),
+  criterion('novelty', 0.2, 'How new is the contribution relative to cited prior work?', ['known or incremental re-packaging', 'meaningful but expected extension', 'clearly new idea or result']),
+  criterion('significance', 0.15, 'Impact if the claims hold.', ['negligible', 'useful to a sub-community', 'likely to change practice or open a direction']),
+  criterion('clarity', 0.1, 'Organization, precision of writing, figures, definitions.', ['hard to follow', 'understandable with effort', 'clear and precise']),
+  criterion('reproducibility', 0.1, 'Could an expert reproduce the work (details, hyperparameters, code/data availability)?', ['key details missing', 'partially', 'fully specified with artifacts']),
 ]
 
 export const STRUCTURE_CHECKS: { id: string; pattern: RegExp }[] = [
@@ -57,8 +77,14 @@ export interface CriterionScore {
   points: number
 }
 
+export type ScoringMethod = 'decision' | 'review'
+
 export interface ScoreBreakdown {
   version: number
+  /** Where the 1–5 ratings, confidence and gates came from. */
+  method: ScoringMethod
+  /** Decision model probabilities behind the gates, when it was used. */
+  gates?: { unsound: number; fatal: number }
   total: number
   base: number
   decision: Decision
@@ -95,11 +121,44 @@ export function decide(total: number): Decision {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
+/** Non-negative, finite probabilities scaled to sum to 1, or null when there is no mass to scale. */
+export function normalizeProbabilities(probabilities: number[]): number[] | null {
+  const clean = probabilities.map(p => Number.isFinite(p) && p > 0 ? p : 0)
+  const sum = clean.reduce((a, b) => a + b, 0)
+  return sum > 0 ? clean.map(p => p / sum) : null
+}
+
+/** Probability-weighted level on the 1–5 scale; probabilities are for levels 1..5, lowest first. */
+export function levelFromProbabilities(probabilities: number[]): number {
+  const p = normalizeProbabilities(probabilities)
+  return p ? clamp(1 + p.reduce((sum, value, i) => sum + value * i, 0), 1, 5) : 3
+}
+
+/** How concentrated the distribution is: 1 for a single level, 0 for a uniform spread (1 − normalized entropy). */
+export function peakedness(probabilities: number[]): number {
+  const p = normalizeProbabilities(probabilities)
+  if (!p || p.length < 2) return 0
+  const entropy = -p.reduce((sum, value) => sum + (value > 0 ? value * Math.log(value) : 0), 0)
+  return clamp(1 - entropy / Math.log(p.length), 0, 1)
+}
+
+const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+
+/** A stored judgement is used only when every part the score needs is present; otherwise the ratings are. */
+function usableJudgement(judgement: ReviewResult['decision']): DecisionJudgement | undefined {
+  if (!judgement || !finite(judgement.unsound) || !finite(judgement.fatal) || !judgement.criteria) return undefined
+  return CRITERIA.every(({ id }) => {
+    const c = judgement.criteria[id]
+    return c && finite(c.confidence) && Array.isArray(c.probabilities) && c.probabilities.every(finite) && normalizeProbabilities(c.probabilities)
+  }) ? judgement : undefined
+}
+
 export function scoreReview(review: ReviewResult, sourceText: string, scan?: ScanInfo): ScoreBreakdown {
   const source = normalizeForMatch(sourceText)
+  const judged = usableJudgement(review.decision)
   const criteria = CRITERIA.map(({ id, weight }) => {
     const rating = review.criteria[id]
-    const raw = clamp(rating?.score || 3, 1, 5)
+    const raw = judged ? levelFromProbabilities(judged.criteria[id].probabilities) : clamp(rating?.score || 3, 1, 5)
     const evidence: Evidence[] = rating?.evidence || []
     const checks = evidence.map(item => verifyQuote(item.quote, source))
     const verified = checks.filter(Boolean).length
@@ -114,19 +173,25 @@ export function scoreReview(review: ReviewResult, sourceText: string, scan?: Sca
   const uncapped = BASE_SHARE * base + structurePoints
   let total = uncapped
   const caps: ScoreBreakdown['caps'] = []
-  if (criteria.find(c => c.id === 'soundness')!.adjusted < 2) { caps.push('unsound'); total = Math.min(total, CAP_UNSOUND) }
-  if (review.fatalFlaws.length) { caps.push('fatal'); total = Math.min(total, CAP_FATAL) }
+  const unsound = judged ? judged.unsound > GATE_THRESHOLD : criteria.find(c => c.id === 'soundness')!.adjusted < 2
+  const fatal = judged ? judged.fatal > GATE_THRESHOLD : review.fatalFlaws.length > 0
+  if (unsound) { caps.push('unsound'); total = Math.min(total, CAP_UNSOUND) }
+  if (fatal) { caps.push('fatal'); total = Math.min(total, CAP_FATAL) }
   total = Math.round(clamp(total, 0, 100))
 
   const quotes = criteria.reduce((sum, c) => sum + c.quotes, 0)
   const verifiedRatio = quotes ? criteria.reduce((sum, c) => sum + c.verified, 0) / quotes : 0
-  const selfConfidence = CRITERIA.reduce((sum, { id }) => sum + clamp(review.criteria[id]?.confidence || 1, 1, 3), 0) / CRITERIA.length / 3
+  // The decision model's certainty per criterion replaces the reviewer's self-reported 1–3 confidence.
+  const selfConfidence = judged
+    ? CRITERIA.reduce((sum, { id }) => sum + clamp(judged.criteria[id].confidence, 0, 1), 0) / CRITERIA.length
+    : CRITERIA.reduce((sum, { id }) => sum + clamp(review.criteria[id]?.confidence || 1, 1, 3), 0) / CRITERIA.length / 3
   let confidence = selfConfidence * (0.5 + 0.5 * verifiedRatio)
   const truncated = Boolean(scan?.truncated)
   const mostlyOcr = Boolean(scan && scan.scannedPages && scan.ocrPages / scan.scannedPages > 0.5)
   if (truncated) confidence *= 0.85
   if (mostlyOcr) confidence *= 0.9
 
-  return { version: SCORER_VERSION, total, base: Math.round(base), decision: decide(total), criteria, structure, completeness, structurePoints, uncapped, caps,
+  return { version: SCORER_VERSION, method: judged ? 'decision' : 'review', ...(judged ? { gates: { unsound: judged.unsound, fatal: judged.fatal } } : {}),
+    total, base: Math.round(base), decision: decide(total), criteria, structure, completeness, structurePoints, uncapped, caps,
     confidence: Math.round(confidence * 100) / 100, confidenceFactors: { self: selfConfidence, verifiedRatio, truncated, mostlyOcr } }
 }

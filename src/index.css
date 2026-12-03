@@ -119,6 +119,9 @@ main { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 4rem }
 .verdict .score-badge { width: 68px; height: 68px; font-size: 1.7rem; border-radius: 16px }
 .verdict > div { display: flex; flex-direction: column }
 .verdict strong { font-size: 1.15rem }
+.verdict .scored-by { font-size: .75rem; margin-top: .15rem }
+.decision-test { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem }
+.decision-test p { margin: 0; font-size: .85rem }
 .cap { font-size: .82rem; color: var(--danger) }
 
 .criteria { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1rem .75rem }

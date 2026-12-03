@@ -5,6 +5,7 @@ import { vaultMessage } from '@tik-choco/mistvault'
 import { VaultPanel } from '@tik-choco/mistvault/preact'
 import { loadAiPreferences } from '../lib/ai'
 import { saveAiPreferences, subscribeAiPreferences } from '../lib/aiPreferences'
+import { testDecisionModel, type DecisionError } from '../lib/decision'
 import { rooms } from '../lib/mist'
 import { vault } from '../lib/vault'
 import { AI_COPY, settingsLocale } from '../aiCopy'
@@ -66,7 +67,30 @@ export function AiSettings({ locale, network, openTasks, pendingVaultCode, onRes
         </div>}
         <VaultPanel controller={vault} locale={lang} appName="TC Papers" />
       </div>}
+      {tab === 'tasks' && <DecisionTest t={t} />}
       <div class="modal-foot"><button class="ghost" onClick={onSetup}><Sparkles size={15} />{t.reopen}</button></div>
     </>}
-    tasks={(['review', 'study', 'ocr', 'decision'] as const).map(id => ({ id, label: t[id], reasoning: id !== 'decision' }))} />
+    tasks={(['review', 'study', 'ocr', 'decision'] as const).map(id => id === 'decision'
+      ? { id, label: t.decision, tip: t.decisionTip, reasoning: false }
+      : { id, label: t[id], reasoning: true })} />
+}
+
+const TEST_MESSAGES = {
+  configure: 'decisionConfigure', connection: 'decisionConnection', timeout: 'decisionTimeout', model: 'decisionModel',
+  access: 'decisionAccess', invalid: 'decisionUnavailable', unavailable: 'decisionUnavailable',
+} as const satisfies Record<DecisionError, keyof typeof AI_COPY.en>
+
+/** Checks that the chosen decision model answers, with a message the reader can act on. */
+export function DecisionTest({ t }: { t: typeof AI_COPY.en }) {
+  const [state, setState] = useState<'idle' | 'testing' | { model: string } | { error: DecisionError }>('idle')
+  const result = typeof state === 'object' ? state : null
+  return <div class="decision-test">
+    <button type="button" class="ghost" disabled={state === 'testing'} onClick={() => {
+      setState('testing')
+      void testDecisionModel().then(setState)
+    }}>{state === 'testing' ? t.decisionTesting : t.decisionTest}</button>
+    {result && ('model' in result
+      ? <p role="status" class="ok">{t.decisionOk.replace('{model}', result.model)}</p>
+      : <p role="alert" class="error-text">{t[TEST_MESSAGES[result.error]]}</p>)}
+  </div>
 }

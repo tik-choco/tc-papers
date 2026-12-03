@@ -108,10 +108,10 @@ it('shows a localized fallback and opens a suggested section after retrying', as
 })
 
 it.each([
-  { locale: 'en', browser: 'zh-TW', suffix: '', settings: 'Next reading suggestion', room: 'provider shares the selected System One model', timeout: 'timed out', retry: 'try again', guide: 'Reading suggestions guide' },
-  { locale: 'ja', browser: 'zh-CN', suffix: '.ja', settings: '次に読む箇所の提案', room: 'System One 対応モデルを共有', timeout: 'タイムアウト', retry: 'もう一度', guide: '次に読む箇所の提案ガイド' },
-  { locale: 'zh', browser: 'zh-CN', suffix: '.zh', settings: '下一处阅读建议', room: '共享了所选的 System One 模型', timeout: '超时', retry: '重试', guide: '阅读建议指南' },
-  { locale: 'zh', browser: 'zh-TW', suffix: '.zh', settings: '下一處閱讀建議', room: '分享所選的 System One 模型', timeout: '逾時', retry: '重試', guide: '閱讀建議指南' },
+  { locale: 'en', browser: 'zh-TW', suffix: '', settings: 'System One decision model', room: 'provider shares the selected System One model', timeout: 'timed out', retry: 'try again', guide: 'Reading suggestions guide' },
+  { locale: 'ja', browser: 'zh-CN', suffix: '.ja', settings: 'System One 判定モデル', room: 'System One 対応モデルを共有', timeout: 'タイムアウト', retry: 'もう一度', guide: '次に読む箇所の提案ガイド' },
+  { locale: 'zh', browser: 'zh-CN', suffix: '.zh', settings: 'System One 判定模型', room: '共享了所选的 System One 模型', timeout: '超时', retry: '重试', guide: '阅读建议指南' },
+  { locale: 'zh', browser: 'zh-TW', suffix: '.zh', settings: 'System One 判定模型', room: '分享所選的 System One 模型', timeout: '逾時', retry: '重試', guide: '閱讀建議指南' },
 ] as const)('shows localized 404 and timeout help for $locale ($browser)', async ({ locale, browser, suffix, settings, room, timeout, retry, guide }) => {
   configure()
   const controller = new AbortController()

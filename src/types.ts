@@ -19,6 +19,24 @@ export interface ReviewComment {
   suggestion: string
 }
 
+/** A decision model's answer for one criterion. */
+export interface CriterionJudgement {
+  /** Probability of levels 1..5, lowest first. */
+  probabilities: number[]
+  /** 0–1: how concentrated the probabilities are. */
+  confidence: number
+}
+
+/** Raw answers of a System One decision model, kept so the score can be recomputed. */
+export interface DecisionJudgement {
+  model: string
+  criteria: Record<CriterionId, CriterionJudgement>
+  /** Probability that the methods have a serious soundness problem. */
+  unsound: number
+  /** Probability that a fatal flaw invalidates the main claim. */
+  fatal: number
+}
+
 /** Raw model output. The final score is always recomputed locally by lib/score.ts. */
 export interface ReviewResult {
   createdAt: string
@@ -34,12 +52,14 @@ export interface ReviewResult {
   comments?: ReviewComment[]
   pathToAcceptance?: string[]
   criteria: Record<CriterionId, CriterionRating>
+  /** Present when a decision model scored this review; absent for reviews scored from the ratings above. */
+  decision?: DecisionJudgement
 }
 
 /** `scanned`: text is extracted but no review was asked for yet. */
 export type PaperState = 'queued' | 'scanning' | 'scanned' | 'reviewing' | 'done' | 'error'
 
-export type ProgressStep = 'scan' | 'ocr' | 'send' | 'generate'
+export type ProgressStep = 'scan' | 'ocr' | 'send' | 'generate' | 'judge'
 
 /** Live status of the job currently running on a paper. */
 export interface Progress {

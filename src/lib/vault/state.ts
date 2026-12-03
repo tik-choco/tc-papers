@@ -33,6 +33,12 @@ function reviewValue(review: ReviewResult): ReviewResult {
       score: c.score, confidence: c.confidence, rationale: c.rationale,
       evidence: c.evidence.map(e => ({ page: e.page, quote: e.quote })),
     }] })) as ReviewResult['criteria'],
+    ...(review.decision !== undefined ? { decision: {
+      model: review.decision.model, unsound: review.decision.unsound, fatal: review.decision.fatal,
+      criteria: Object.fromEntries(criterionIds.map(id => { const c = review.decision!.criteria[id]; return [id, {
+        probabilities: [...c.probabilities], confidence: c.confidence,
+      }] })) as NonNullable<ReviewResult['decision']>['criteria'],
+    } } : {}),
   }
 }
 

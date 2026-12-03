@@ -74,7 +74,7 @@ function optional(obj: Record<string, unknown>, key: string, validate: (value: u
 }
 
 function review(value: unknown): void {
-  const r = object(value, ['createdAt', 'model', 'title', 'summary', 'strengths', 'weaknesses', 'questions', 'fatalFlaws', 'criteria'], ['overall', 'comments', 'pathToAcceptance'])
+  const r = object(value, ['createdAt', 'model', 'title', 'summary', 'strengths', 'weaknesses', 'questions', 'fatalFlaws', 'criteria'], ['overall', 'comments', 'pathToAcceptance', 'decision'])
   for (const key of ['createdAt', 'model', 'title', 'summary']) string(r[key])
   date(r.createdAt)
   for (const key of ['strengths', 'weaknesses', 'questions', 'fatalFlaws']) strings(r[key])
@@ -90,6 +90,17 @@ function review(value: unknown): void {
     number(c.score, 1, 5); number(c.confidence, 1, 3); string(c.rationale)
     list(c.evidence, value => { const e = object(value, ['page', 'quote']); page(e.page); string(e.quote) }, 1000)
   }
+  optional(r, 'decision', value => {
+    const d = object(value, ['model', 'criteria', 'unsound', 'fatal'])
+    string(d.model, 500); number(d.unsound, 0, 1); number(d.fatal, 0, 1)
+    const judged = object(d.criteria, criteria)
+    for (const key of criteria) {
+      const c = object(judged[key], ['probabilities', 'confidence'])
+      number(c.confidence, 0, 1)
+      list(c.probabilities, value => number(value, 0, 1), 5)
+      if ((c.probabilities as unknown[]).length !== 5) fail()
+    }
+  })
 }
 
 function reviewData(value: unknown): void {

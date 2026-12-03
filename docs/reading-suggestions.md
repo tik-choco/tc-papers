@@ -4,7 +4,7 @@ English | [日本語](reading-suggestions.ja.md) | [中文](reading-suggestions.
 
 In Understanding mode, select a section in the outline and choose **Suggest what to read next**. Select the suggestion to open that section. The request uses the thesis, the current section and up to eight other sections from the outline.
 
-Choose a System One model under **Next reading suggestion** in model settings. This setting follows the default model until you choose a dedicated model. For mistl over HTTP, use the OpenAI-compatible listener with a base URL ending in `/v1`. For a room connection, the provider needs to share a System One model. If the service or model is unavailable, the focus panel shows a short status message and readers can continue using the outline and PDF.
+Choose a System One model under **System One decision model** in model settings. This setting follows the default model until you choose a dedicated model. For mistl over HTTP, use the OpenAI-compatible listener with a base URL ending in `/v1`. For a room connection, the provider needs to share a System One model. If the service or model is unavailable, the focus panel shows a short status message and readers can continue using the outline and PDF.
 
 ## Decision API integration
 
