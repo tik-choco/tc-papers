@@ -102,7 +102,7 @@ export const COPY = {
       stepProgress: 'ステップ {n} / {total}',
       welcome: 'TC Papers へようこそ！',
       intro: 'TC Papers は論文 PDF を AI で読み解くアプリです。査読者の観点でスコアを付ける「レビュー」と、論文のストーリーをグラフにして質問しながら理解を深める「理解モード」があります。PDF と結果はすべてこのブラウザーに保存されます。',
-      introSetup: '準備は 1 つだけ：AI（LLM）の接続設定です。あとから設定画面でいつでも変更でき、スキップして PDF の追加から始めることもできます。',
+      samplePreview: 'サンプル論文では、PDF のアップロードや接続設定なしで、採点済みのレビューと理解モードのグラフやツリーを確認できます。',
       llmTitle: 'AI の接続設定（任意）',
       doneTitle: '準備完了です！',
       features: {
@@ -208,7 +208,7 @@ export const COPY = {
       stepProgress: 'Step {n} of {total}',
       welcome: 'Welcome to TC Papers!',
       intro: 'TC Papers helps you read research PDFs with AI. "Review" scores a paper the way a reviewer would, and "understanding mode" turns its story into a graph you can explore by asking questions. PDFs and results stay in this browser.',
-      introSetup: 'There is just one thing to set up: the AI (LLM) connection. You can change it any time in Settings, or skip it and start by adding a PDF.',
+      samplePreview: 'Explore a scored review and the Understanding graph and tree in the sample paper. No PDF upload or connection setup needed.',
       llmTitle: 'AI connection (optional)',
       doneTitle: "You're all set!",
       features: {
@@ -314,7 +314,7 @@ export const COPY = {
       stepProgress: '第 {n} 步，共 {total} 步',
       welcome: '欢迎使用 TC Papers！',
       intro: 'TC Papers 帮助你借助 AI 阅读论文 PDF。「评审」从审稿人的角度给论文评分，「理解模式」将论文脉络绘制为图谱，你可以通过提问深入理解。PDF 和结果都保存在此浏览器中。',
-      introSetup: '只需设置 AI（LLM）连接。你可以随时在设置中进行修改，也可以跳过设置，直接添加 PDF。',
+      samplePreview: '试读示例论文，即可查看带评分的评审，以及理解模式中的图谱和理解树，无需上传 PDF 或设置连接。',
       llmTitle: 'AI 连接（可选）',
       doneTitle: '准备就绪！',
       features: {

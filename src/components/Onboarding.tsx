@@ -80,7 +80,7 @@ export function Onboarding({ t: copy, locale, onClose, loadingSample, onSample }
       <button ref={closeButton} class="icon ob-close" type="button" onClick={onClose} title={copy.close} aria-label={copy.close}><X size={18} /></button>
       {step === 0 && <div class="ob-body">
         <div class="ob-hero"><Sparkles size={34} /></div>
-        <h2 ref={heading} class="ob-title" tabIndex={-1} aria-describedby={progressId}>{t.welcome}</h2><p>{t.intro}</p><p>{t.introSetup}</p>
+        <h2 ref={heading} class="ob-title" tabIndex={-1} aria-describedby={progressId}>{t.welcome}</h2><p>{t.intro}</p><p>{t.samplePreview}</p>
       </div>}
       {step === 1 && <div class="ob-body">
         <div class="ob-step-head"><Cpu size={20} /><h2 ref={heading} class="ob-title" tabIndex={-1} aria-describedby={progressId}>{t.llmTitle}</h2></div>
