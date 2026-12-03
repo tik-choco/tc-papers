@@ -145,7 +145,7 @@ export const COPY = {
     summary: 'Summary', strengths: 'Strengths', weaknesses: 'Weaknesses', questions: 'Questions for authors', fatalFlaws: 'Fatal flaws', structure: 'Structure check',
     howScored: 'How this is scored', formula: 'Each 1–5 criterion is pulled toward neutral (3) by the share of its quotes found in the paper → weighted mean mapped to 0–100 (90%) + structure check (10%) → caps for fatal flaws.',
     pages: (scan: { pages: number; scannedPages: number; ocrPages: number; truncated: boolean }) => `${scan.pages} pages` + (scan.truncated ? ` (first ${scan.scannedPages} reviewed)` : '') + (scan.ocrPages ? ` · OCR ${scan.ocrPages}` : ''),
-    startReview: 'Start review', notReviewed: 'Not reviewed yet. You can also use it in understanding mode only.', rerun: 'Review again', retry: 'Retry', open: 'Open PDF', remove: 'Delete', confirmRemove: 'Click again to delete', copyMd: 'Copy Markdown', copied: 'Copied',
+    startReview: 'Start review', notReviewed: 'Not reviewed yet. You can also use it in understanding mode only.', rerun: 'Review again', retry: 'Retry', open: 'Open PDF', remove: 'Delete', confirmRemove: 'Click again to delete', copyMd: 'Copy as Markdown', copied: 'Copied',
     makePresentation: 'Create a presentation from this paper', presenterSource: 'Paper source', presenterPaperText: 'Paper text', presenterShareError: 'Could not share the material with Presenter. Try again.',
     duplicate: 'Already added',
     steps: { scan: 'Scan text', review: 'AI review', score: 'Score' },

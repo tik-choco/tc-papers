@@ -37,7 +37,7 @@ function scoredBy(score: ScoreBreakdown, review: ReviewResult, t: CopyText) {
   return score.method === 'decision' ? t.scoredBy.decision(review.decision?.model || '?') : t.scoredBy.review
 }
 
-function toMarkdown(paper: Paper, r: ReviewResult, score: ScoreBreakdown | null, t: CopyText) {
+export function reviewToMarkdown(paper: Paper, r: ReviewResult, score: ScoreBreakdown | null, t: CopyText) {
   const list = (items: string[]) => items.map(item => '- ' + item).join('\n')
   const { min, max } = score ? bandOf(score) : { min: 0, max: null }
   const present = score?.structure.filter(s => s.present).length ?? 0
@@ -52,7 +52,20 @@ function toMarkdown(paper: Paper, r: ReviewResult, score: ScoreBreakdown | null,
       `| **${t.subtotal}** | | | | | **${fmt(score.uncapped)}** |`, '',
       ...capReasons(score, t).map(reason => '- ' + reason),
       '- ' + t.band(score.total, min, max, t.decisions[score.decision]), ''] : []),
-    ...CRITERIA.flatMap(c => r.criteria[c.id].rationale ? [`**${t.criteria[c.id]}**: ${r.criteria[c.id].rationale}`, ''] : []),
+    `## ${t.rationale}`, '',
+    ...CRITERIA.flatMap(({ id }) => {
+      const rating = r.criteria[id]
+      const raw = score?.criteria.find(c => c.id === id)?.raw ?? rating.score
+      return [
+        `### ${t.criteria[id]} (${rawText(raw)}/5)`, '',
+        ...(rating.rationale ? [rating.rationale, ''] : []),
+        ...rating.evidence.flatMap(({ quote, page }) => [
+          quote.split(/\r?\n/).map(line => `> ${line}`).join('\n'),
+          ...(page ? [`> — p.${page}`] : []), '',
+        ]),
+      ]
+    }),
+    ...(score ? [`**${t.howScored}:** ${t.formula}`, ''] : []),
     `## ${t.summary}`, r.summary, '', `## ${t.strengths}`, list(r.strengths), '', `## ${t.weaknesses}`, list(r.weaknesses), '',
     ...(r.fatalFlaws.length ? [`## ${t.fatalFlaws}`, list(r.fatalFlaws), ''] : []),
     ...(r.pathToAcceptance?.length ? [`## ${t.pathToAcceptance}`, r.pathToAcceptance.map((s, i) => `${i + 1}. ${s}`).join('\n'), ''] : []),
@@ -150,7 +163,7 @@ export function ReviewView({ paper, t, errorLabels, onSettings, onOcrRetry, onBa
     const title = paper.title.trim() || r.title.trim() || paper.name
     const sourceUrl = paperSourceUrl(paper.name, text ?? '')
     const markdown = [
-      toMarkdown(paper, r, score, t),
+      reviewToMarkdown(paper, r, score, t),
       ...(sourceUrl ? [`[${t.presenterSource}](${sourceUrl})`] : []),
       ...(text?.trim() ? [`## ${t.presenterPaperText}\n\n${text.trim()}`] : []),
     ].join('\n\n')
@@ -165,7 +178,7 @@ export function ReviewView({ paper, t, errorLabels, onSettings, onOcrRetry, onBa
       <ModeTabs mode="review" t={t} onMode={onMode} />
       <div class="actions">
         {url && <a class="ghost" href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} />{t.open}</a>}
-        {r && <button class="ghost" onClick={() => { void navigator.clipboard.writeText(toMarkdown(paper, r, score, t)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }) }}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? t.copied : t.copyMd}</button>}
+        {r && <button class="ghost" onClick={() => { void navigator.clipboard.writeText(reviewToMarkdown(paper, r, score, t)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }) }}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? t.copied : t.copyMd}</button>}
         {r && <button class="ghost" onClick={openPresenter}><Presentation size={15} />{t.makePresentation}</button>}
         {!paper.sample && !unreviewed && !hasRetry && !(busy && error) && <button class="ghost" disabled={busy} onClick={onRerun}><RotateCw size={15} />{paper.review ? t.rerun : t.startReview}</button>}
         <button class={`ghost danger ${confirming ? 'confirming' : ''}`} onClick={() => confirming ? onRemove() : setConfirming(true)} onBlur={() => setConfirming(false)}><Trash2 size={15} />{confirming ? t.confirmRemove : t.remove}</button>
