@@ -1,5 +1,5 @@
 // Cross-app backup publisher. Continuously and automatically publishes a
-// JSON snapshot of every paper's review data (lib/store.ts's `tc-papers:reviews-v1`)
+// JSON snapshot of user papers' review data (lib/store.ts's `tc-papers:reviews-v1`)
 // onto the shared bus (lib/sharedBus.ts) under topic "papers-backup", so
 // tc-storage's drive (the sibling app, same origin in production) shows
 // tc-papers' data as a file without any user action. See
@@ -148,7 +148,7 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 }
 
 function buildBundle(): PapersBackupBundle {
-  return { v: 1, app: "tc-papers", exportedAt: new Date().toISOString(), papers: loadPapers() };
+  return { v: 1, app: "tc-papers", exportedAt: new Date().toISOString(), papers: loadPapers().filter(paper => !paper.sample) };
 }
 
 /** Encrypts and publishes the current backup bundle if its content changed since the last successful publish. Throws on failure — callers must catch. */
@@ -162,7 +162,8 @@ async function publishBundleUnsafe(): Promise<void> {
   // bundle (or a mid-run progress tick) doesn't trigger a republish.
   const signatureBundle = { ...bundle, exportedAt: "", papers: bundle.papers.map((p) => ({ ...p, progress: undefined })) };
   const signature = await sha256Hex(textEncoder.encode(JSON.stringify(signatureBundle)));
-  if (readPublishState()?.signature === signature) return;
+  const previous = readPublishState();
+  if (previous?.signature === signature || (!previous && !bundle.papers.length)) return;
 
   const json = JSON.stringify(bundle, null, 2);
   const plaintext = textEncoder.encode(json);

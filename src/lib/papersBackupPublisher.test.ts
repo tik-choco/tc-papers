@@ -48,8 +48,8 @@ describe('startPapersBackupPublisher', () => {
     expect((meta.item as { id: string }).id).toBe('tc-papers-backup')
     expect((meta.item as { name: string }).name).toBe('tc-papers-backup.json')
 
-    // Re-publish trigger with byte-identical content: signature unchanged, no new publish.
-    setPapers([paper({ state: 'reviewing' })])
+    // Adding the sample leaves the user backup unchanged.
+    setPapers([paper({ state: 'reviewing' }), paper({ id: 'c'.repeat(64), sample: true })])
     await new Promise((resolve) => setTimeout(resolve, 2500))
     expect(mocks.storage_add).toHaveBeenCalledTimes(1)
 

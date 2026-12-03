@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { FileUp, Library, Moon, Settings2, Sun, X } from 'lucide-preact'
 import type { Paper } from './types'
-import { COPY, detectLocale } from './copy'
+import { COPY, detectLocale, ZH_SAMPLE_COPY } from './copy'
 import { loadPapers, mutatePapers, patchPaper, subscribePapers } from './lib/store'
 import { acceptPdf, deletePdf, getPdf, storePdf } from './lib/pdf'
 import { isPending, processPaper } from './lib/queue'
@@ -16,6 +16,7 @@ import { useTheme } from './hooks/useTheme'
 import { Onboarding } from './components/Onboarding'
 import { markOnboardingDone, shouldShowOnboarding } from './lib/onboarding'
 import { takeVaultLink } from './lib/vault/link'
+import { openSamplePaper } from './lib/sample'
 
 const hashParams = () => new URLSearchParams(location.hash.slice(1))
 const readHash = () => hashParams().get('paper') || ''
@@ -23,7 +24,7 @@ const readMode = (): Mode => hashParams().get('mode') === 'study' ? 'study' : 'r
 
 export function App({ initialVaultCode = null }: { initialVaultCode?: string | null }) {
   const [locale] = useState(detectLocale)
-  const t = COPY[locale]
+  const t = navigator.language.toLowerCase().startsWith('zh') ? { ...COPY.en, sample: ZH_SAMPLE_COPY } : COPY[locale]
   const [papers, setPapers] = useState(loadPapers)
   const [selectedId, setSelectedId] = useState(readHash)
   const [mode, setMode] = useState(readMode)
@@ -36,6 +37,7 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
   // First-run wizard: shown once on a fresh install, re-openable from settings. Closing it (any path) marks it done.
   const [onboarding, setOnboarding] = useState(shouldShowOnboarding)
   const [dragging, setDragging] = useState(false)
+  const [loadingSample, setLoadingSample] = useState(false)
   const [notice, setNotice] = useState('')
   const [tick, setTick] = useState(0)
   const running = useRef(false)
@@ -77,6 +79,20 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
     const url = new URL(location.href)
     url.hash = id ? new URLSearchParams({ paper: id, ...(nextMode === 'study' ? { mode: 'study' } : {}) }).toString() : ''
     history.replaceState(null, '', url)
+  }
+
+  async function trySample() {
+    if (loadingSample) return
+    setLoadingSample(true)
+    try {
+      const id = await openSamplePaper()
+      closeOnboarding()
+      select(id)
+    } catch {
+      setNotice(t.sample.error)
+    } finally {
+      setLoadingSample(false)
+    }
   }
 
   async function addFiles(files: File[]) {
@@ -151,6 +167,7 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
           <span class="muted">{t.choose} · {t.limit}</span>
         </button>
         <button class="ghost from-viewer" onClick={() => setPicker(true)}><Library size={15} />{t.viewer.pick}</button>
+        {papers.length === 0 && !onboarding && <button class="ghost from-viewer" disabled={loadingSample} onClick={() => void trySample()}>{loadingSample ? t.sample.loading : t.sample.try}</button>}
         {papers.length > 0 && <ul class="papers">
           {papers.map(paper => <li key={paper.id}>
             <button onClick={() => select(paper.id)}>
@@ -158,7 +175,7 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
                 : paper.state === 'scanned' ? <span class="score-badge pending">–</span>
                 : <span class={`score-badge pending ${paper.state === 'error' || paper.error ? 'failed' : ''}`}>{paper.state === 'error' || paper.error ? '!' : <span class="spinner" />}</span>}
               <span class="p-main">
-                <span class="p-title">{paper.title}</span>
+                <span class="p-title">{paper.sample && t.sample.label + ' · '}{paper.title}</span>
                 <span class="muted">{paper.state === 'done' && paper.score ? t.decisions[paper.score.decision as keyof typeof t.decisions]
                   : paper.error ? t.errors[paper.error] || t.errors.UNKNOWN : progressText(paper, t)}</span>
               </span>
@@ -176,6 +193,6 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
       onResolveVaultLink={() => setPendingVaultCode(null)}
       onClose={() => { setSettings(false); setLinkSettings(false) }}
       onSetup={() => { setSettings(false); setLinkSettings(false); setOnboarding(true) }} />}
-    {onboarding && !(settings && linkSettings) && <Onboarding t={t} locale={locale} onClose={closeOnboarding} />}
+    {onboarding && !(settings && linkSettings) && <Onboarding t={t} locale={locale} onClose={closeOnboarding} loadingSample={loadingSample} onSample={() => void trySample()} />}
   </div>
 }

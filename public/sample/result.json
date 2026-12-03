@@ -1,0 +1,207 @@
+{
+  "review": {
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "model": "Sample review",
+    "title": "Reducing Repeat Shelf Searches with Location Labels",
+    "summary": "A paired simulation compares two shelf labels after an initial wrong turn.",
+    "overall": "The comparison is transparent and easy to reproduce. The smaller check count is promising, but the simulation cannot establish how readers respond to the cues.",
+    "strengths": [
+      "The same scenarios are used for both label designs.",
+      "The reported distributions make it easy to check the median."
+    ],
+    "weaknesses": [
+      "The simulation assumes perfect cues and does not include human readers.",
+      "There is no comparison with existing signage studies."
+    ],
+    "questions": [
+      "How often would readers misinterpret the location cue?"
+    ],
+    "fatalFlaws": [],
+    "comments": [
+      {
+        "page": 2,
+        "section": "Limitations",
+        "severity": "major",
+        "comment": "The simulation cannot estimate reading time or cue errors.",
+        "suggestion": "Compare the labels in a field trial and record both elapsed time and wrong turns."
+      }
+    ],
+    "pathToAcceptance": [
+      "Test both labels with volunteers and report variation across layouts."
+    ],
+    "criteria": {
+      "soundness": {
+        "score": 4,
+        "confidence": 2,
+        "rationale": "Paired scenarios isolate the modeled rule change, though the simulation assumes correct cues.",
+        "evidence": [
+          {
+            "page": 1,
+            "quote": "Both label designs were evaluated on the same twelve lookup scenarios."
+          }
+        ]
+      },
+      "evidence": {
+        "score": 3,
+        "confidence": 3,
+        "rationale": "The count distributions support the reported median. A field trial is needed to test the behavioral assumptions.",
+        "evidence": [
+          {
+            "page": 2,
+            "quote": "The median fell from two extra checks to one."
+          }
+        ]
+      },
+      "novelty": {
+        "score": 2,
+        "confidence": 2,
+        "rationale": "The combination is incremental and the paper gives no comparison with prior signage designs.",
+        "evidence": [
+          {
+            "page": 1,
+            "quote": "The proposed label pairs a call-number range with a short location cue."
+          }
+        ]
+      },
+      "significance": {
+        "score": 3,
+        "confidence": 2,
+        "rationale": "The result suggests a practical way to reduce wrong turns, with scope limited to the example layouts.",
+        "evidence": [
+          {
+            "page": 2,
+            "quote": "The finding applies only to the simulated layouts."
+          }
+        ]
+      },
+      "clarity": {
+        "score": 4,
+        "confidence": 3,
+        "rationale": "The outcome is clearly defined and distinguished from reading time.",
+        "evidence": [
+          {
+            "page": 2,
+            "quote": "We report extra shelf checks rather than elapsed time."
+          }
+        ]
+      },
+      "reproducibility": {
+        "score": 4,
+        "confidence": 3,
+        "rationale": "The explicit scenario counts and aggregation rule are sufficient to reproduce the numerical result.",
+        "evidence": [
+          {
+            "page": 2,
+            "quote": "Repeat each of the two scenario types six times."
+          }
+        ]
+      }
+    }
+  },
+  "study": {
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "model": "Sample outline",
+    "lang": "en",
+    "thesis": "In a paired simulation, adding a location cue reduced the extra checks after a wrong shelf choice.",
+    "nodes": [
+      {
+        "id": "problem",
+        "kind": "problem",
+        "label": "Recovering from a wrong turn",
+        "summary": "Volunteers may inspect the wrong shelf before finding a book.",
+        "pages": [
+          1
+        ]
+      },
+      {
+        "id": "method",
+        "kind": "method",
+        "label": "Paired label comparison",
+        "summary": "Two search rules are evaluated on the same twelve scenarios.",
+        "pages": [
+          1
+        ]
+      },
+      {
+        "id": "result",
+        "kind": "result",
+        "label": "Fewer extra checks",
+        "summary": "The simulated median falls from two checks to one.",
+        "pages": [
+          2
+        ]
+      },
+      {
+        "id": "limit",
+        "kind": "limitation",
+        "label": "Human behavior untested",
+        "summary": "The simulation assumes readers interpret every cue correctly.",
+        "pages": [
+          2
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "problem",
+        "to": "method",
+        "label": "tested with"
+      },
+      {
+        "from": "method",
+        "to": "result",
+        "label": "finds"
+      },
+      {
+        "from": "result",
+        "to": "limit",
+        "label": "bounded by"
+      }
+    ],
+    "tree": {
+      "problem": [
+        {
+          "id": "wrong-turn",
+          "text": "Each scenario starts after the first incorrect shelf choice.",
+          "page": 1,
+          "children": []
+        }
+      ],
+      "method": [
+        {
+          "id": "paired",
+          "text": "Both rules see the same layouts.",
+          "page": 1,
+          "children": [
+            {
+              "id": "layouts",
+              "text": "Six targets are adjacent and six are two shelves away.",
+              "page": 1,
+              "children": []
+            }
+          ]
+        }
+      ],
+      "result": [
+        {
+          "id": "median",
+          "text": "The median drops from two extra checks to one.",
+          "page": 2,
+          "children": []
+        }
+      ],
+      "limit": [
+        {
+          "id": "behavior",
+          "text": "A field trial could measure wrong turns and time.",
+          "page": 2,
+          "children": []
+        }
+      ]
+    },
+    "questions": [],
+    "followUps": [
+      "Would the labels help if some cues were misread?"
+    ]
+  }
+}

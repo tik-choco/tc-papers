@@ -1,0 +1,52 @@
+import { expect, test } from '@playwright/test'
+
+test.use({ locale: 'en-US', serviceWorkers: 'block' })
+
+test('a fresh visitor can open and remove the scored sample using only static assets', async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin
+  const unexpected: string[] = []
+  await page.route('**/*', route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.origin === origin && request.method() === 'GET' && !/\/(models|completions|responses)\/?$/.test(url.pathname)) {
+      return route.continue()
+    }
+    unexpected.push(request.url())
+    return route.abort()
+  })
+  await page.routeWebSocket('**/*', ws => {
+    // Vite's development-only hot reload uses the local server.
+    if (new URL(ws.url()).host === new URL(origin).host) ws.connectToServer()
+    else {
+      unexpected.push(ws.url())
+      void ws.close()
+    }
+  })
+
+  await page.goto(baseURL!)
+  const sample = page.getByRole('button', { name: 'Try a sample paper' })
+  await page.getByRole('dialog').getByRole('button', { name: 'Try a sample paper' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByRole('heading', { name: /^Sample · Reducing Repeat Shelf Searches/ })).toBeVisible()
+  await expect(page.locator('.verdict .score-badge')).toHaveText('57')
+  const criteria = page.locator('.criteria .c-name')
+  await expect(criteria).toHaveCount(6)
+  for (const name of ['Soundness', 'Evidence', 'Novelty', 'Significance', 'Clarity', 'Reproducibility']) {
+    await expect(criteria.filter({ hasText: name })).toBeVisible()
+  }
+
+  await expect(page.locator('.criteria .evidence .ok')).toHaveCount(6)
+  await page.getByRole('tab', { name: 'Understand' }).click()
+  await expect(page.getByText('Recovering from a wrong turn', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('Each scenario starts after the first incorrect shelf choice.')).toBeVisible()
+  await page.getByRole('tab', { name: 'Review', exact: true }).click()
+
+  await page.reload()
+  await expect(page.locator('.verdict .score-badge')).toHaveText('57')
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('button', { name: 'Click again to delete' }).click()
+  await expect(sample).toBeVisible()
+  await sample.click()
+  await expect(page.locator('.verdict .score-badge')).toHaveText('57')
+  expect(unexpected).toEqual([])
+})

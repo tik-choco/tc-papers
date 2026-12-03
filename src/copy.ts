@@ -9,6 +9,7 @@ export function detectLocale(): Locale {
 
 export const COPY = {
   ja: {
+    sample: { try: 'サンプル論文を試す', label: 'サンプル', loading: 'サンプルを読み込み中…', error: 'サンプル論文を読み込めませんでした。' },
     drop: 'PDF をドロップして追加', choose: 'ファイルを選択', limit: '1 ファイル 50 MB まで',
     settings: '設定', close: '閉じる', back: '一覧へ',
     states: { queued: '待機中', scanning: 'スキャン中', scanned: '未レビュー', reviewing: 'レビュー中', done: '完了', error: 'エラー' },
@@ -103,6 +104,7 @@ export const COPY = {
     },
   },
   en: {
+    sample: { try: 'Try a sample paper', label: 'Sample', loading: 'Loading sample…', error: 'Could not load the sample paper.' },
     drop: 'Drop PDFs here to add them', choose: 'Choose files', limit: 'Up to 50 MB per file',
     settings: 'Settings', close: 'Close', back: 'All papers',
     states: { queued: 'Queued', scanning: 'Scanning', scanned: 'Not reviewed', reviewing: 'Reviewing', done: 'Done', error: 'Error' },
@@ -198,3 +200,8 @@ export const COPY = {
   },
 }
 export type Copy = typeof COPY.ja
+
+// The main interface falls back to English in Chinese, as before.
+export const ZH_SAMPLE_COPY: Copy['sample'] = {
+  try: '试读示例论文', label: '示例', loading: '正在加载示例…', error: '无法加载示例论文。',
+}

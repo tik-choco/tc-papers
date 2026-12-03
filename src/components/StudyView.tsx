@@ -288,7 +288,7 @@ export function StudyView({ paper, t, locale, toolbarSlot, onBack, onMode }: { p
   // One row: back, title, hidden-panel chips, mode tabs, actions. Labels shrink to icons on narrower screens.
   const toolbar = <div class="study-bar">
     <button class="ghost" onClick={onBack} title={t.back}><ArrowLeft size={16} /><span class="lbl">{t.back}</span></button>
-    <h1 class="study-title" title={paper.title}>{paper.title}</h1>
+    <h1 class="study-title" title={paper.title}>{paper.sample && t.sample.label + ' · '}{paper.title}</h1>
     {layout.hidden.length > 0 && <div class="hidden-panels">
       {layout.hidden.map(id => <button key={id} class="chip" onClick={() => onLayout(reveal(layout, id))} title={t.study.showPanel}><Plus size={13} />{panels[id].title.split(' · ')[0]}</button>)}
     </div>}

@@ -93,6 +93,7 @@ function prepareState(stored: Paper[], next: VaultState, expected?: Revisions, m
       if (old && (old.state === 'scanned' || old.state === 'done')) paper.state = review?.review ? 'done' : 'scanned'
       return paper
     })
+  papers.unshift(...stored.filter(p => p.sample))
   return { papers, state }
 }
 

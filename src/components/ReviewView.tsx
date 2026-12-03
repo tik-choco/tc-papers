@@ -113,12 +113,12 @@ export function ReviewView({ paper, t, onBack, onMode, onRerun, onRemove }: { pa
       <div class="actions">
         {url && <a class="ghost" href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} />{t.open}</a>}
         {r && <button class="ghost" onClick={() => { void navigator.clipboard.writeText(toMarkdown(paper, r, score, t)).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }) }}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? t.copied : t.copyMd}</button>}
-        {!unreviewed && <button class="ghost" disabled={busy} onClick={onRerun}><RotateCw size={15} />{paper.state === 'error' ? t.retry : paper.review ? t.rerun : t.startReview}</button>}
+        {!paper.sample && !unreviewed && <button class="ghost" disabled={busy} onClick={onRerun}><RotateCw size={15} />{paper.state === 'error' ? t.retry : paper.review ? t.rerun : t.startReview}</button>}
         <button class={`ghost danger ${confirming ? 'confirming' : ''}`} onClick={() => confirming ? onRemove() : setConfirming(true)} onBlur={() => setConfirming(false)}><Trash2 size={15} />{confirming ? t.confirmRemove : t.remove}</button>
       </div>
     </div>
-    <h1>{paper.title}</h1>
-    <p class="muted">{paper.name}{paper.scan && ' · ' + t.pages(paper.scan)}{r && ' · ' + r.model}</p>
+    <h1>{paper.sample && t.sample.label + ' · '}{paper.title}</h1>
+    <p class="muted">{paper.name}{paper.scan && ' · ' + t.pages(paper.scan)}{r && !paper.sample && ' · ' + r.model}</p>
 
     {paper.state === 'error' || paper.error ? <p class="error-text" role="alert">{t.errors[paper.error || 'UNKNOWN'] || t.errors.UNKNOWN}</p> : null}
     {busy && !paper.error && <ProgressView paper={paper} t={t} />}

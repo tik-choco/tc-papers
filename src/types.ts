@@ -57,13 +57,15 @@ export interface Progress {
 export interface ScanInfo { pages: number; scannedPages: number; ocrPages: number; ocrFailed: number; chars: number; truncated: boolean }
 
 export interface Paper {
-  /** SHA-256 of the PDF bytes; also the IndexedDB key. */
+  /** IndexedDB key. Imported PDFs use their SHA-256 hash. */
   id: string
   name: string
   size: number
   title: string
   addedAt: string
   state: PaperState
+  /** Bundled example, stored locally and excluded from backups. */
+  sample?: true
   /** Added without asking for a review: processing stops after the scan. */
   scanOnly?: boolean
   progress?: Progress

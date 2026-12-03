@@ -10,7 +10,7 @@ import type { Copy, Locale } from '../copy'
 const STEP_COUNT = 3
 const localSettings = { get: loadAiPreferences, set: saveAiPreferences, subscribe: subscribeAiPreferences }
 
-export function Onboarding({ t: copy, locale, onClose }: { t: Copy; locale: Locale; onClose: () => void }) {
+export function Onboarding({ t: copy, locale, onClose, loadingSample, onSample }: { t: Copy; locale: Locale; onClose: () => void; loadingSample: boolean; onSample: () => void }) {
   const t = copy.onboarding
   const lang = settingsLocale(locale), ai = AI_COPY[lang]
   const [step, setStep] = useState(0)
@@ -44,6 +44,7 @@ export function Onboarding({ t: copy, locale, onClose }: { t: Copy; locale: Loca
         <div class="ob-dots" aria-hidden="true">{Array.from({ length: STEP_COUNT }, (_, i) => <span key={i} class={i === step ? 'active' : ''} />)}</div>
         <div class="ob-actions">
           {step > 0 && <button class="ghost" type="button" onClick={() => setStep(step - 1)}><ArrowLeft size={15} />{t.back}</button>}
+          {step < 2 && <button class="ghost" type="button" disabled={loadingSample} onClick={onSample}>{loadingSample ? copy.sample.loading : copy.sample.try}</button>}
           {step === 0 && <button class="primary" type="button" onClick={() => setStep(1)}>{t.start}<ArrowRight size={15} /></button>}
           {step === 1 && <button class="primary" type="button" onClick={() => setStep(2)}>{ai.continue}<ArrowRight size={15} /></button>}
           {step === 2 && <button class="primary" type="button" onClick={onClose}><Check size={15} />{t.finish}</button>}

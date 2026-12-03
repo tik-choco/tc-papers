@@ -1,0 +1,87 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 1583 >>
+stream
+0.12 0.16 0.23 rg
+BT /F2 24 Tf 72 722 Td (Reducing Repeat Shelf Searches) Tj ET
+BT /F2 24 Tf 72 693 Td (with Location Labels) Tj ET
+BT /F1 13 Tf 72 664 Td (A simulated library study) Tj ET
+BT /F2 15 Tf 72 623 Td (Abstract) Tj ET
+BT /F1 11 Tf 72 599 Td (Can a shelf label help a volunteer recover after looking in the wrong place? This) Tj ET
+BT /F1 11 Tf 72 583 Td (worked example compares a range-only label with one that also names the adjoining) Tj ET
+BT /F1 11 Tf 72 567 Td (shelf. All observations are simulated. The results illustrate how to evaluate a) Tj ET
+BT /F1 11 Tf 72 551 Td (navigation aid.) Tj ET
+BT /F2 15 Tf 72 522 Td (Method) Tj ET
+BT /F1 11 Tf 72 498 Td (Both label designs were evaluated on the same twelve lookup scenarios. Each) Tj ET
+BT /F1 11 Tf 72 482 Td (scenario starts with one incorrect shelf choice. Six correct shelves are) Tj ET
+BT /F1 11 Tf 72 466 Td (immediately adjacent, and six are two shelves away.) Tj ET
+BT /F1 11 Tf 72 437 Td (The range-only rule checks one neighboring shelf at a time. The location-label) Tj ET
+BT /F1 11 Tf 72 421 Td (rule follows the map printed on the label once, then checks adjoining shelves if) Tj ET
+BT /F1 11 Tf 72 405 Td (needed. We count an extra check each time either rule inspects a shelf after the) Tj ET
+BT /F1 11 Tf 72 389 Td (initial miss.) Tj ET
+BT /F1 11 Tf 72 360 Td (The proposed label pairs a call-number range with a short location cue. For) Tj ET
+BT /F1 11 Tf 72 344 Td (example, a label might read "QA 76-77 / next bay on the right.") Tj ET
+BT /F1 10 Tf 72 54 Td (TC Papers sample  |  1 / 2) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 1471 >>
+stream
+0.12 0.16 0.23 rg
+BT /F2 15 Tf 72 722 Td (Results) Tj ET
+BT /F1 11 Tf 72 698 Td (The median fell from two extra checks to one. The range-only rule took one extra) Tj ET
+BT /F1 11 Tf 72 682 Td (check in six cases and three in six cases. The location-label rule took one extra) Tj ET
+BT /F1 11 Tf 72 666 Td (check in all twelve cases.) Tj ET
+BT /F1 11 Tf 72 637 Td (We report extra shelf checks rather than elapsed time. A check is easy to count,) Tj ET
+BT /F1 11 Tf 72 621 Td (but the labels may take different amounts of time to read.) Tj ET
+BT /F2 15 Tf 72 592 Td (Limitations) Tj ET
+BT /F1 11 Tf 72 568 Td (The study does not measure how people interpret the labels. The simulation assumes) Tj ET
+BT /F1 11 Tf 72 552 Td (every location cue is correct and understood. The finding applies only to the) Tj ET
+BT /F1 11 Tf 72 536 Td (simulated layouts. A field trial could record wrong turns and elapsed time) Tj ET
+BT /F1 11 Tf 72 520 Td (alongside the check count.) Tj ET
+BT /F2 15 Tf 72 491 Td (Reproduction) Tj ET
+BT /F1 11 Tf 72 467 Td (Repeat each of the two scenario types six times. For adjacent shelves, record one) Tj ET
+BT /F1 11 Tf 72 451 Td (extra check for either rule. For shelves two positions away, record three range-) Tj ET
+BT /F1 11 Tf 72 435 Td (only checks and one location-label check. Pool the twelve counts per design and) Tj ET
+BT /F1 11 Tf 72 419 Td (average the middle two values.) Tj ET
+BT /F1 10 Tf 72 54 Td (TC Papers sample  |  2 / 2) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Title (Reducing Repeat Shelf Searches with Location Labels) >>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000191 00000 n 
+0000000266 00000 n 
+0000000402 00000 n 
+0000002036 00000 n 
+0000002172 00000 n 
+0000003694 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R /Info 9 0 R >>
+startxref
+3776
+%%EOF

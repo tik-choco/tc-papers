@@ -45,6 +45,7 @@ function readMetadata(): Metadata {
 function project(papers: Paper[]): Values {
   const values: Values = { papers: {}, reviews: {}, studies: {} }
   for (const paper of papers) {
+    if (paper.sample) continue
     const projected = projectPaper(paper)
     for (const kind of KINDS) if (projected[kind] !== undefined) values[kind][paper.id] = projected[kind]
   }
