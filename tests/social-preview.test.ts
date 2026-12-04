@@ -39,11 +39,19 @@ describe.skipIf(!existsSync(builtIndex))('built index.html (run npm run build fi
     expect(metaContent(doc, 'name', 'twitter:image')).toBe(metaContent(doc, 'property', 'og:image'))
   })
 
-  it('points og:image at a built PNG under the build base path', () => {
+  it('uses an absolute og:url at the build base path', () => {
     const base = doc.querySelector('link[rel="icon"]')!.getAttribute('href')!.replace(/favicon\.svg$/, '')
+    const pageUrl = new URL(metaContent(doc, 'property', 'og:url'))
+    expect(pageUrl.protocol).toBe('https:')
+    expect(pageUrl.pathname).toBe(base)
+  })
+
+  it('points og:image at an absolute URL of a built PNG under the build base path', () => {
+    const pageUrl = metaContent(doc, 'property', 'og:url')
     const image = metaContent(doc, 'property', 'og:image')
-    expect(image.startsWith(base), `${image} starts with ${base}`).toBe(true)
-    const file = join(dist, image.slice(base.length))
+    expect(new URL(image).href).toBe(image)
+    expect(image.startsWith(pageUrl), `${image} starts with ${pageUrl}`).toBe(true)
+    const file = join(dist, image.slice(pageUrl.length))
     expect(existsSync(file), file).toBe(true)
     expect(pngSize(readFileSync(file))).toEqual({ width: 1200, height: 630 })
   })
