@@ -102,8 +102,8 @@ export const COPY = {
       label: 'はじめてのセットアップ',
       stepProgress: 'ステップ {n} / {total}',
       welcome: 'TC Papers へようこそ！',
-      intro: 'TC Papers は論文 PDF を AI で読み解くアプリです。査読者の観点でスコアを付ける「レビュー」と、論文のストーリーをグラフにして質問しながら理解を深める「理解モード」があります。PDF と結果はすべてこのブラウザーに保存されます。',
-      samplePreview: 'サンプル論文では、PDF のアップロードや接続設定なしで、採点済みのレビューと理解モードのグラフやツリーを確認できます。',
+      intro: '論文 PDF を AI で読み解きます。「レビュー」は査読者の目線で採点し、「理解モード」は論文の流れをグラフにして質問で理解を深めます。データはこのブラウザーに保存されます。',
+      samplePreview: 'サンプル論文なら、アップロードも設定も不要です。',
       llmTitle: 'AI の接続設定（任意）',
       doneTitle: '準備完了です！',
       features: {
@@ -209,8 +209,8 @@ export const COPY = {
       label: 'First-time setup',
       stepProgress: 'Step {n} of {total}',
       welcome: 'Welcome to TC Papers!',
-      intro: 'TC Papers helps you read research PDFs with AI. "Review" scores a paper the way a reviewer would. The "Understand" tab opens Understanding mode, which turns the paper’s story into a graph you can explore by asking questions. PDFs and results stay in this browser.',
-      samplePreview: 'Explore a scored review and the Understanding graph and tree in the sample paper. No PDF upload or connection setup needed.',
+      intro: 'Read research PDFs with AI. "Review" scores a paper like a reviewer; the "Understand" tab opens Understanding mode, a graph of the paper’s story you explore by asking questions. Everything stays in this browser.',
+      samplePreview: 'The sample paper needs no upload or setup.',
       llmTitle: 'AI connection (optional)',
       doneTitle: "You're all set!",
       features: {
@@ -316,8 +316,8 @@ export const COPY = {
       label: '首次设置',
       stepProgress: '第 {n} 步，共 {total} 步',
       welcome: '欢迎使用 TC Papers！',
-      intro: 'TC Papers 帮助你借助 AI 阅读论文 PDF。「评审」从审稿人的角度给论文评分，「理解模式」将论文脉络绘制为图谱，你可以通过提问深入理解。PDF 和结果都保存在此浏览器中。',
-      samplePreview: '试读示例论文，即可查看带评分的评审，以及理解模式中的图谱和理解树，无需上传 PDF 或设置连接。',
+      intro: '借助 AI 阅读论文 PDF。「评审」像审稿人一样评分，「理解模式」将论文脉络绘制为图谱，供你提问深入理解。数据保存在此浏览器中。',
+      samplePreview: '示例论文无需上传或设置。',
       llmTitle: 'AI 连接（可选）',
       doneTitle: '准备就绪！',
       features: {

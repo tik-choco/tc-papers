@@ -151,3 +151,33 @@ test('opens an imported PDF before asking for a review connection', async ({ pag
   await page.getByRole('button', { name: 'All papers' }).click()
   await expect(page.locator('.papers li')).toHaveCount(1)
 })
+
+for (const { locale, sample, start } of [
+  { locale: 'en-US', sample: 'Try a sample paper first', start: 'Get started' },
+  { locale: 'ja-JP', sample: '先にサンプル論文を試す', start: 'はじめる' },
+  { locale: 'zh-CN', sample: '先试读示例论文', start: '开始使用' },
+]) {
+  test.describe(`welcome step at 390×844 in ${locale}`, () => {
+    test.use({ locale, viewport: { width: 390, height: 844 } })
+
+    test('shows both first actions and the whole welcome text without scrolling', async ({ page }) => {
+      await page.goto('/')
+      const guide = page.getByRole('dialog')
+      await expect(guide).toBeVisible()
+      await guide.evaluate(async element => {
+        await Promise.all(element.getAnimations().map(animation => animation.finished))
+      })
+      for (const name of [sample, start]) {
+        const box = await guide.getByRole('button', { name, exact: true }).boundingBox()
+        expect(box, name).not.toBeNull()
+        expect(box!.x, name).toBeGreaterThanOrEqual(0)
+        expect(box!.y, name).toBeGreaterThanOrEqual(0)
+        expect(box!.x + box!.width, name).toBeLessThanOrEqual(390)
+        expect(box!.y + box!.height, name).toBeLessThanOrEqual(844)
+      }
+      expect(await page.evaluate(() => document.scrollingElement!.scrollHeight <= innerHeight)).toBe(true)
+      // The welcome text itself must not hide behind an inner scroll area either.
+      expect(await guide.locator('.ob-body').evaluate(element => element.scrollHeight <= element.clientHeight)).toBe(true)
+    })
+  })
+}
