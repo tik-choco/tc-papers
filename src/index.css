@@ -59,7 +59,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 4rem }
 .papers li + li { border-top: 1px solid var(--border) }
 .papers li > button { width: 100%; display: flex; align-items: center; gap: .9rem; padding: .8rem 1rem; text-align: left }
 .papers li > button:hover { background: color-mix(in srgb, var(--border) 45%, transparent) }
-.p-main { display: flex; flex-direction: column; min-width: 0 }
+.p-main { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere }
 .p-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 
 .score-badge { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; font-weight: 700; font-size: 1.05rem; color: #fff; background: var(--muted); font-variant-numeric: tabular-nums }

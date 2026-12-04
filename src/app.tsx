@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { FileUp, Library, Moon, Settings2, Sun, X } from 'lucide-preact'
 import type { Paper } from './types'
-import { AiFailure, failureMessage } from './components/AiFailure'
+import { AiFailure } from './components/AiFailure'
 import { AI_ERROR_COPY, COPY, PDF_ERROR_COPY, detectLocale } from './copy'
 import { loadPapers, mutatePapers, patchPaper, subscribePapers } from './lib/store'
 import { deletePdf, getPdf, storePdf } from './lib/pdf'
@@ -15,13 +15,13 @@ import { ReviewView } from './components/ReviewView'
 import { StudyView, type Mode } from './components/StudyView'
 import { ViewerPicker } from './components/ViewerPicker'
 import { PDF_VIEWER_INDEX_KEY } from './lib/pdfViewerLibrary'
-import { progressText } from './components/ProgressView'
+import { PaperList } from './components/PaperList'
 import { useTheme } from './hooks/useTheme'
 import { Onboarding } from './components/Onboarding'
 import { markOnboardingDone, shouldShowOnboarding } from './lib/onboarding'
 import { takeVaultLink } from './lib/vault/link'
 import { openSamplePaper, SAMPLE_ID } from './lib/sample'
-import { clearMissingLastOpened, restoreLastOpened, saveLastOpened } from './lib/lastOpened'
+import { clearMissingLastOpened, forgetPaperOpenedAt, restoreLastOpened, saveLastOpened } from './lib/lastOpened'
 
 const hashParams = () => new URLSearchParams(location.hash.slice(1))
 const SAMPLE_ROUTE = 'sample'
@@ -197,6 +197,7 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
 
   function remove(paper: Paper) {
     mutatePapers(current => current.filter(p => p.id !== paper.id))
+    forgetPaperOpenedAt(paper.id)
     void deletePdf(paper.id).catch(() => {})
     select('')
   }
@@ -257,20 +258,7 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
         <button class="ghost from-viewer" aria-describedby="viewer-pick-hint" disabled={Boolean(importProgress)} onClick={() => setPicker(true)}><Library size={15} />{t.viewer.pick}</button>
         <p id="viewer-pick-hint" class="muted small viewer-pick-hint">{t.viewer.hint}</p>
         {papers.length === 0 && !onboarding && !importFailures.length && !importProgress && <button class="ghost from-viewer" disabled={loadingSample} onClick={() => void trySample()}>{loadingSample ? t.sample.loading : t.sample.try}</button>}
-        {papers.length > 0 && <ul class="papers">
-          {papers.map(paper => <li key={paper.id}>
-            <button onClick={() => select(paper.id)}>
-              {paper.state === 'done' && paper.score ? <span class={`score-badge d-${paper.score.decision}`}>{paper.score.total}</span>
-                : paper.state === 'scanned' && !paper.ocrError ? <span class="score-badge pending">–</span>
-                : <span class={`score-badge pending ${paper.state === 'error' || paper.error || paper.ocrError ? 'failed' : ''}`}>{paper.state === 'error' || paper.error || paper.ocrError ? '!' : <span class="spinner" />}</span>}
-              <span class="p-main">
-                <span class="p-title">{paper.sample && t.sample.label + ' · '}{paper.title}</span>
-                <span class="muted">{paper.state === 'done' && paper.score && !paper.ocrError ? t.decisions[paper.score.decision as keyof typeof t.decisions]
-                  : (paper.error || paper.ocrError) ? failureMessage((paper.error || paper.ocrError)!, t, errorLabels) : progressText(paper, t)}</span>
-              </span>
-            </button>
-          </li>)}
-        </ul>}
+        {papers.length > 0 && <PaperList papers={papers} locale={locale} onSelect={select} />}
       </>}
     </main>
 

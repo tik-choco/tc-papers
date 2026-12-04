@@ -20,6 +20,7 @@ export const COPY = {
     sample: { try: 'サンプル論文を試す', first: '先にサンプル論文を試す', label: 'サンプル', openPdf: '自分の PDF を開く', loading: 'サンプルを読み込み中…', error: 'サンプル論文を読み込めませんでした。', reviewPrompt: '「技術的妥当性」を開き、12件の探索シナリオについての引用をスコアと見比べてみましょう。', studyPrompt: '「手法」のノードを選び、2種類の棚ラベルをどう比較したか見てみましょう。' },
     drop: 'PDF をドロップして追加', choose: 'ファイルを選択', choosePdf: 'PDF ファイルを選択', limit: '1 ファイル 50 MB まで',
     replacePdf: 'PDF を置き換える',
+    library: { reviewed: 'レビュー済み', notReviewed: '未レビュー', score: (n: string) => `スコア ${n} 点（100 点満点）`, lastOpened: (when: string) => `最後に開いた時刻：${when}` },
     settings: '設定', close: '閉じる', back: '一覧へ',
     states: { queued: '待機中', scanning: 'スキャン中', scanned: '未レビュー', reviewing: 'レビュー中', done: '完了', error: 'エラー' },
     errors: {
@@ -132,6 +133,7 @@ export const COPY = {
     sample: { try: 'Try a sample paper', first: 'Try a sample paper first', label: 'Sample', openPdf: 'Open your own PDF', loading: 'Loading sample…', error: 'Could not load the sample paper.', reviewPrompt: 'Open Soundness and compare its score with the quote about the twelve lookup scenarios.', studyPrompt: 'Select the Method node to see how the paper compared the two shelf label designs.' },
     drop: 'Drop PDFs here to add them', choose: 'Choose files', choosePdf: 'Choose PDF files', limit: 'Up to 50 MB per file',
     replacePdf: 'Replace PDF',
+    library: { reviewed: 'Reviewed', notReviewed: 'Not reviewed', score: (n: string) => `Score ${n} out of 100`, lastOpened: (when: string) => `Last opened ${when}` },
     settings: 'Settings', close: 'Close', back: 'All papers',
     states: { queued: 'Queued', scanning: 'Scanning', scanned: 'Not reviewed', reviewing: 'Reviewing', done: 'Done', error: 'Error' },
     errors: {
@@ -244,6 +246,7 @@ export const COPY = {
     sample: { try: '试读示例论文', first: '先试读示例论文', label: '示例', openPdf: '打开自己的 PDF', loading: '正在加载示例…', error: '无法加载示例论文。', reviewPrompt: '展开“技术可靠性”，对照评分和有关十二个查找场景的引文。', studyPrompt: '选择“方法”节点，看看论文如何比较两种书架标签设计。' },
     drop: '将 PDF 拖放到此处以添加', choose: '选择文件', choosePdf: '选择 PDF 文件', limit: '每个文件最大 50 MB',
     replacePdf: '替换 PDF',
+    library: { reviewed: '已评审', notReviewed: '未评审', score: (n: string) => `评分 ${n} 分（满分 100 分）`, lastOpened: (when: string) => `上次打开：${when}` },
     settings: '设置', close: '关闭', back: '所有论文',
     states: { queued: '排队中', scanning: '扫描中', scanned: '未评审', reviewing: '评审中', done: '已完成', error: '出错' },
     errors: {
