@@ -9,5 +9,6 @@ dist/
 .test-output/
 
 public/pdfjs/
+public/og-image.png
 playwright-report/
 test-results/
