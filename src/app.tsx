@@ -20,10 +20,11 @@ import { useTheme } from './hooks/useTheme'
 import { Onboarding } from './components/Onboarding'
 import { markOnboardingDone, shouldShowOnboarding } from './lib/onboarding'
 import { takeVaultLink } from './lib/vault/link'
-import { openSamplePaper } from './lib/sample'
+import { openSamplePaper, SAMPLE_ID } from './lib/sample'
 import { clearMissingLastOpened, restoreLastOpened, saveLastOpened } from './lib/lastOpened'
 
 const hashParams = () => new URLSearchParams(location.hash.slice(1))
+const SAMPLE_ROUTE = 'sample'
 const readHash = () => hashParams().get('paper') || ''
 const readMode = (): Mode => hashParams().get('mode') === 'study' ? 'study' : 'review'
 
@@ -55,7 +56,9 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
   const [tick, setTick] = useState(0)
   const running = useRef(false)
   const fileRef = useRef<HTMLInputElement>(null)
-  const network = useAiNetwork(settings || onboarding)
+  const openingSampleLink = selectedId === SAMPLE_ROUTE
+  const showGuide = onboarding && !openingSampleLink && !(settings && linkSettings)
+  const network = useAiNetwork(settings || showGuide)
   const { theme, toggleTheme } = useTheme()
 
   useEffect(() => { document.documentElement.lang = locale }, [locale])
@@ -69,6 +72,21 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+  useEffect(() => {
+    if (!openingSampleLink) return
+    let cancelled = false
+    void openSamplePaper().then(id => {
+      if (cancelled || readHash() !== SAMPLE_ROUTE) return
+      closeOnboarding()
+      setImportFailures([])
+      setSelectedId(id)
+    }).catch(() => {
+      if (cancelled || readHash() !== SAMPLE_ROUTE) return
+      setSelectedId('')
+      setNotice(t.sample.error)
+    })
+    return () => { cancelled = true }
+  }, [openingSampleLink])
   useEffect(() => { writeAppManifest({ app: 'tc-papers', version: '0.1.0', publishes: ['papers-backup'], consumes: [], reads: ['tc-shared-llm-config-v1', PDF_VIEWER_INDEX_KEY] }) }, [])
   useEffect(() => {
     if (!notice) return
@@ -98,7 +116,8 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
   function select(id: string, nextMode: Mode = 'review') {
     setSelectedId(id); setMode(nextMode)
     const url = new URL(location.href)
-    url.hash = id ? new URLSearchParams({ paper: id, ...(nextMode === 'study' ? { mode: 'study' } : {}) }).toString() : ''
+    const paper = id === SAMPLE_ID && readHash() === SAMPLE_ROUTE ? SAMPLE_ROUTE : id
+    url.hash = id ? new URLSearchParams({ paper, ...(nextMode === 'study' ? { mode: 'study' } : {}) }).toString() : ''
     history.replaceState(null, '', url)
   }
 
@@ -186,7 +205,6 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
   const studying = Boolean(selected) && mode === 'study'
   const lastOpened = !location.hash ? restoreLastOpened(papers) : undefined
   const openedId = selected?.id
-  const showGuide = onboarding && !(settings && linkSettings)
   const showLibraryPdfHint = papers.length === 0 && !showGuide
 
   useLayoutEffect(() => {
