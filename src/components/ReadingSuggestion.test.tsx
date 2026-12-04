@@ -26,9 +26,9 @@ it.each([
   await act(async () => { host.querySelector('button')!.click() })
   const status = host.querySelector('[role="status"]')!
   await vi.waitFor(() => expect(status.textContent).toContain(READING_SUGGESTION_COPY.en[error]))
-  const button = status.querySelector('button')
-  if (!shown) return expect(button).toBeNull()
-  expect(button?.textContent).toBe('Open AI settings')
+  const button = [...status.querySelectorAll('button')].find(button => button.textContent === 'Open AI settings')
+  if (!shown) return expect(button).toBeUndefined()
+  expect(button).toBeDefined()
   button!.click()
   expect(onSettings).toHaveBeenCalledOnce()
 })

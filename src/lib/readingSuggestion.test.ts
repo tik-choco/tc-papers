@@ -12,6 +12,7 @@ vi.mock('./mist', () => ({ rooms: { requestRoomOpenAi: mocks.roomRequest } }))
 
 const focus: StoryNode = { id: 'method', label: 'Method', kind: 'method', summary: 'How the sample was collected', pages: [2] }
 const results: StoryNode = { id: 'results', label: 'Results', kind: 'result', summary: 'What the sample shows', pages: [5] }
+const discussion: StoryNode = { ...results, id: 'discussion', label: 'Discussion', pages: [7] }
 const study: Study = {
   thesis: 'The effect depends on the sample', nodes: [focus, results],
   model: '', createdAt: '', edges: [], tree: {}, questions: [], followUps: [],
@@ -83,24 +84,74 @@ it('rejects a section outside the choices', async () => {
 })
 
 
-it('shows a localized fallback and opens a suggested section after retrying', async () => {
+it.each([
+  ['en', 'en', 'Open next section in outline', 'Open AI settings'],
+  ['ja', 'ja', '構成の次の項目を開く', 'AI 設定を開く'],
+  ['zh', 'zh-CN', '打开提纲中的下一节', '打开 AI 设置'],
+  ['zh', 'zh-TW', '開啟大綱中的下一節', '開啟 AI 設定'],
+] as const)('opens the next outline section in %s (%s) when a suggestion is unavailable', async (locale, browser, nextLabel, settingsLabel) => {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue(browser)
+  const outline = { ...study, nodes: [focus, results, discussion] }
+  const host = document.createElement('div')
+  const onSelect = vi.fn()
+  const onSettings = vi.fn()
+  const button = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('[role="status"] button')]
+    .find(element => element.textContent === label)
+
+  try {
+    for (const configured of [false, true]) {
+      if (configured) {
+        configure()
+        fetchMock.mockRejectedValue(new TypeError('Connection refused'))
+      }
+      for (const section of [focus, discussion]) {
+        fetchMock.mockClear()
+        onSelect.mockClear()
+        render(h(ReadingSuggestion, { study: outline, focus: section, locale, onSelect, onSettings }), host)
+        expect(button(nextLabel)).toBeUndefined()
+        await act(async () => { host.querySelector('button')!.click() })
+        await vi.waitFor(() => expect(host.querySelector('[role="status"] a')).not.toBeNull())
+        expect(Boolean(button(settingsLabel))).toBe(!configured)
+        if (section === focus) {
+          expect(button(nextLabel)).toBeDefined()
+          button(nextLabel)!.click()
+          expect(onSelect).toHaveBeenCalledExactlyOnceWith(results.id)
+        } else {
+          expect(button(nextLabel)).toBeUndefined()
+          expect(onSelect).not.toHaveBeenCalled()
+        }
+        expect(fetchMock).toHaveBeenCalledTimes(configured ? 1 : 0)
+        expect(mocks.roomRequest).not.toHaveBeenCalled()
+        render(null, host)
+      }
+    }
+  } finally {
+    render(null, host)
+    vi.restoreAllMocks()
+  }
+})
+
+it('opens the suggested section after retrying', async () => {
   configure()
-  fetchMock.mockRejectedValueOnce(new TypeError('Connection refused')).mockResolvedValueOnce(Response.json(response))
+  const outline = { ...study, nodes: [focus, results, discussion] }
+  fetchMock.mockRejectedValueOnce(new TypeError('Connection refused')).mockResolvedValueOnce(Response.json({
+    ...response, answers: { next: { type: 'choice', choice: 'section_2' } },
+  }))
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('zh-CN')
   const host = document.createElement('div')
   const onSelect = vi.fn()
   try {
-    render(h(ReadingSuggestion, { study, focus, locale: 'zh', onSelect }), host)
+    render(h(ReadingSuggestion, { study: outline, focus, locale: 'zh', onSelect }), host)
     expect(host.querySelector('button')?.textContent).toBe('推荐下一处阅读内容')
     expect(fetchMock).not.toHaveBeenCalled()
     await act(async () => { host.querySelector('button')!.click() })
     await vi.waitFor(() => expect(host.querySelector('[role="status"]')?.textContent).toContain('已启动且可连接'))
     expect(onSelect).not.toHaveBeenCalled()
     await act(async () => { host.querySelector('button')!.click() })
-    await vi.waitFor(() => expect(host.querySelector('[role="status"] button')?.textContent).toContain(results.label))
+    await vi.waitFor(() => expect(host.querySelector('[role="status"] button')?.textContent).toContain(discussion.label))
     const suggestion = host.querySelector<HTMLButtonElement>('[role="status"] button')
     suggestion!.click()
-    expect(onSelect).toHaveBeenCalledWith(results.id)
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(discussion.id)
   } finally {
     render(null, host)
     vi.restoreAllMocks()

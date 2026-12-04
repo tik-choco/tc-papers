@@ -15,6 +15,7 @@ export const READING_SUGGESTION_COPY = {
     invalid: 'The service did not return a section from this outline. Try again, or pick a section from the outline.',
     unavailable: 'The decision service could not provide a suggestion. Try again.',
     timeout: 'The request timed out or was interrupted. Check that your service or room provider is reachable, then try again.',
+    nextInOutline: 'Open next section in outline',
     settings: 'Open AI settings', guide: 'Reading suggestions guide', guidePath: 'reading-suggestions.md',
   },
   ja: {
@@ -26,6 +27,7 @@ export const READING_SUGGESTION_COPY = {
     invalid: '論文の構成に含まれる箇所を取得できませんでした。もう一度試すか、構成から箇所を選んでください。',
     unavailable: '提案を取得できませんでした。もう一度お試しください。',
     timeout: 'リクエストがタイムアウトしたか、中断されました。サービスまたはルームの提供元に接続できることを確認してから、もう一度お試しください。',
+    nextInOutline: '構成の次の項目を開く',
     settings: 'AI 設定を開く', guide: '次に読む箇所の提案ガイド', guidePath: 'reading-suggestions.ja.md',
   },
   'zh-CN': {
@@ -37,6 +39,7 @@ export const READING_SUGGESTION_COPY = {
     invalid: '服务未返回提纲中的任何章节。请重试，或从提纲中选择章节。',
     unavailable: '决策服务暂时无法提供建议，请重试。',
     timeout: '请求超时或中断。请确认服务或房间提供方可连接，然后重试。',
+    nextInOutline: '打开提纲中的下一节',
     settings: '打开 AI 设置', guide: '阅读建议指南', guidePath: 'reading-suggestions.zh.md',
   },
   'zh-TW': {
@@ -48,9 +51,10 @@ export const READING_SUGGESTION_COPY = {
     invalid: '服務未回傳大綱中的任何章節。請重試，或從大綱中選擇章節。',
     unavailable: '決策服務暫時無法提供建議，請重試。',
     timeout: '請求逾時或中斷。請確認服務或房間提供方可連線，然後重試。',
+    nextInOutline: '開啟大綱中的下一節',
     settings: '開啟 AI 設定', guide: '閱讀建議指南', guidePath: 'reading-suggestions.zh.md',
   },
-} satisfies Record<ReturnType<typeof settingsLocale>, Record<SuggestionError | 'ask' | 'loading' | 'open' | 'settings' | 'guide' | 'guidePath', string>>
+} satisfies Record<ReturnType<typeof settingsLocale>, Record<SuggestionError | 'ask' | 'loading' | 'open' | 'nextInOutline' | 'settings' | 'guide' | 'guidePath', string>>
 
 const SETTINGS_ERRORS = new Set<SuggestionError>(['configure', 'access', 'model'])
 
@@ -62,6 +66,8 @@ export function ReadingSuggestion({ study, focus, locale, onSelect, onSettings }
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<Awaited<ReturnType<typeof suggestReading>> | null>(null)
   const suggested = result && 'node' in result ? study.nodes.find(node => node.id === result.node.id) : undefined
+  const focusIndex = study.nodes.findIndex(node => node.id === focus.id)
+  const nextInOutline = focusIndex >= 0 ? study.nodes[focusIndex + 1] : undefined
 
   async function ask() {
     setLoading(true)
@@ -81,6 +87,9 @@ export function ReadingSuggestion({ study, focus, locale, onSelect, onSettings }
           target="_blank" rel="noopener noreferrer">{t.guide}</a>
         {onSettings && SETTINGS_ERRORS.has(result.error) && <>
           {' '}<button type="button" class="ghost" onClick={onSettings}>{t.settings}</button>
+        </>}
+        {nextInOutline && <>
+          {' '}<button type="button" class="ghost" onClick={() => onSelect(nextInOutline.id)}>{t.nextInOutline}</button>
         </>}
       </>}
       {suggested && <button type="button" class="ghost" onClick={() => onSelect(suggested.id)}>
