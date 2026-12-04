@@ -235,6 +235,7 @@ export function StudyView({ paper, t, errorLabels, onSettings, onSetup, locale, 
         {busy && <p class="muted small">{t.study.thinking(busy.chars)}</p>}
       </section> : <div class="graph-panel" ref={graphRef}>
         {study.thesis && <p class="thesis"><strong>{t.study.thesis}</strong><MathText text={study.thesis} /></p>}
+        {paper.sample && study.nodes.some(node => node.kind === 'method') && <p class="graph-prompt muted small">{t.sample.studyPrompt}</p>}
         <StoryGraph nodes={study.nodes} edges={study.edges} selected={selected} fresh={fresh} kinds={t.study.kinds} onSelect={setSelected} />
       </div>,
     },

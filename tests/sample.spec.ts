@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { COPY, type Locale } from '../src/copy'
 import { pdfFixture } from './pdf-fixture'
 
 test.use({ locale: 'en-US', serviceWorkers: 'block' })
@@ -108,15 +109,36 @@ for (const { width, locale, sample, understand, action } of [
 
     test('the picker keeps the sample on cancel and opens a selected PDF in Understanding', async ({ page, baseURL }) => {
       const origin = new URL(baseURL!).origin
-      await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+      const unexpected: string[] = []
+      await page.route('**/*', route => {
+        const request = route.request()
+        const url = new URL(request.url())
+        if (url.origin === origin && request.method() === 'GET' && !/\/(models|completions|responses)\/?$/.test(url.pathname)) return route.continue()
+        unexpected.push(request.url())
+        return route.abort()
+      })
       await page.routeWebSocket('**/*', ws => {
         if (new URL(ws.url()).host === new URL(origin).host) ws.connectToServer()
-        else void ws.close()
+        else {
+          unexpected.push(ws.url())
+          void ws.close()
+        }
       })
       await page.goto('/')
       const dialog = page.getByRole('dialog')
       await dialog.getByRole('button', { name: sample, exact: true }).click()
       await expect(dialog).toBeHidden()
+
+      const t = COPY[locale.slice(0, 2) as Locale]
+      const reviewPrompt = page.locator('.criteria').getByText(t.sample.reviewPrompt, { exact: true })
+      const studyPrompt = page.locator('.graph-panel').getByText(t.sample.studyPrompt, { exact: true })
+      const criterion = page.locator('.criteria details').filter({ hasText: t.criteria.soundness })
+      const quote = criterion.locator('.evidence .ok q')
+      await expect(reviewPrompt).toBeVisible()
+      await expect(quote).toBeHidden()
+      await criterion.locator('summary').press('Enter')
+      await expect(quote).toHaveText('Both label designs were evaluated on the same twelve lookup scenarios.')
+      await expect(quote).toBeVisible()
 
       const openPdf = page.getByRole('button', { name: action, exact: true })
       const enterPicker = async () => {
@@ -134,7 +156,15 @@ for (const { width, locale, sample, understand, action } of [
       }
 
       for (const mode of ['review', 'study']) {
-        if (mode === 'study') await page.getByRole('tab', { name: understand, exact: true }).click()
+        if (mode === 'study') {
+          await page.getByRole('tab', { name: understand, exact: true }).click()
+          await expect(studyPrompt).toBeVisible()
+          const method = page.locator('.story-node.k-method')
+          await expect(method).toHaveAttribute('aria-pressed', 'false')
+          await method.press('Enter')
+          await expect(method).toHaveAttribute('aria-pressed', 'true')
+          await expect(page.locator('.focus')).toContainText('Two search rules are evaluated on the same twelve scenarios.')
+        }
         const sampleUrl = page.url()
         const sampleTitle = await page.getByRole('heading', { level: 1 }).innerText()
         const chooser = await enterPicker()
@@ -151,6 +181,10 @@ for (const { width, locale, sample, understand, action } of [
       await expect(page.locator('.pdf-page .textLayer span').first()).toBeAttached()
       await expect(dialog).toBeHidden()
       await expect(openPdf).toHaveCount(0)
+      await expect(studyPrompt).toHaveCount(0)
+      await page.getByRole('tab', { name: t.study.reviewTab, exact: true }).click()
+      await expect(reviewPrompt).toHaveCount(0)
+      expect(unexpected).toEqual([])
     })
   })
 }

@@ -152,6 +152,7 @@ export function ReviewView({ paper, t, errorLabels, onSettings, onOcrRetry, onBa
   const reviews = useMemo(() => paper.review ? [paper.review, ...(paper.history || [])] : [], [paper.review, paper.history])
   const r = reviews[version] || reviews[0]
   const score = useMemo(() => r && text !== null ? scoreReview(r, text, paper.scan) : null, [r, text, paper.scan])
+  const guideSoundness = paper.sample && Boolean(r?.criteria.soundness.evidence.length)
   const busy = ['queued', 'scanning', 'reviewing'].includes(paper.state)
   const error = pdfError || paper.error || (paper.state === 'error' ? 'UNKNOWN' : undefined)
   const kind = error && classifyAiError(error)
@@ -223,10 +224,11 @@ export function ReviewView({ paper, t, errorLabels, onSettings, onOcrRetry, onBa
 
       <section class="criteria">
         <h2>{t.rationale}</h2>
+        {guideSoundness && <p class="muted small">{t.sample.reviewPrompt}</p>}
         {CRITERIA.map(criterion => {
           const rating = r.criteria[criterion.id]
           const c = score?.criteria.find(item => item.id === criterion.id)
-          return <details key={criterion.id} open>
+          return <details key={criterion.id} open={!(guideSoundness && criterion.id === 'soundness')}>
             <summary>
               <span class="c-name">{t.criteria[criterion.id]} <small>{t.weight} {pct(criterion.weight)}%</small></span>
               {c && <span class="bar"><span style={{ width: `${(c.adjusted - 1) / 4 * 100}%` }} /></span>}
