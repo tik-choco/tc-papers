@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { createPortal } from 'preact/compat'
 import { ArrowLeft, ArrowUp, Check, ChevronDown, ChevronRight, Copy, Languages, LayoutGrid, Lightbulb, ListTree, Plus, RotateCw, Send, Sparkles, Undo2, X } from 'lucide-preact'
 import type { Paper, Study, StudyPoint } from '../types'
@@ -8,7 +8,7 @@ import { AiFailure, type ErrorCopy } from './AiFailure'
 import { aiErrorDetails } from '../lib/aiErrors'
 import { getPdf } from '../lib/pdf'
 import { loadPapers, patchPaper } from '../lib/store'
-import { ANSWER_SCHEMA, STORY_SCHEMA, STUDY_LANGS, TIDY_SCHEMA, TRANSLATION_SCHEMA, ancestorsOf, applyAnswer, applyTidy, applyTranslation, askMessage, askPrompt, loadCollapsed, loadStudyLang, saveCollapsed, parseStory, saveStudyLang, storyPrompt, storyReminder, studyTexts, studyToMarkdown, tidyMessage, tidyPrompt, translatePrompt, type StudyLang } from '../lib/study'
+import { ANSWER_SCHEMA, STORY_SCHEMA, STUDY_LANGS, TIDY_SCHEMA, TRANSLATION_SCHEMA, ancestorsOf, applyAnswer, applyTidy, applyTranslation, askMessage, askPrompt, loadCollapsed, loadStudyLang, loadStudySection, saveCollapsed, parseStory, saveStudyLang, saveStudySection, storyPrompt, storyReminder, studyTexts, studyToMarkdown, tidyMessage, tidyPrompt, translatePrompt, type StudyLang } from '../lib/study'
 import { StoryGraph, scrollWithin } from './StoryGraph'
 import { Workspace, type PanelDef } from './Workspace'
 import { defaultLayout, loadLayout, reveal, saveLayout, type PanelId, type StudyLayout } from '../lib/layout'
@@ -62,7 +62,10 @@ const noneFresh = () => ({ nodes: new Set<string>(), edges: new Set<string>(), p
 
 export function StudyView({ paper, t, errorLabels, onSettings, onSetup, confirmAnalysis, locale, toolbarSlot, onBack, onMode }: { paper: Paper; t: CopyText; errorLabels: ErrorCopy; onSettings: () => void; onSetup: () => void; confirmAnalysis: () => boolean; locale: Locale; toolbarSlot?: HTMLElement | null; onBack: () => void; onMode: (mode: Mode) => void }) {
   const study = paper.study
-  const [selected, setSelected] = useState(study?.nodes[0]?.id || '')
+  const [selected, setSelected] = useState(() => {
+    const savedSection = loadStudySection(paper.id)
+    return study?.nodes.find(node => node.id === savedSection)?.id ?? study?.nodes[0]?.id ?? ''
+  })
   const [busy, setBusy] = useState<{ chars: number; job: Job } | null>(null)
   const [failure, setFailure] = useState<{ error: string; retry: () => void } | null>(null)
   const [question, setQuestion] = useState('')
@@ -82,7 +85,11 @@ export function StudyView({ paper, t, errorLabels, onSettings, onSetup, confirmA
   const [graphVisible, setGraphVisible] = useState(true)
   const scanned = Boolean(paper.scan) && !['queued', 'scanning'].includes(paper.state)
 
-  useEffect(() => { if (study && !study.nodes.some(n => n.id === selected)) setSelected(study.nodes[0]!.id) }, [study, selected])
+  useLayoutEffect(() => {
+    if (!study) return
+    if (study.nodes.some(node => node.id === selected)) saveStudySection(paper.id, selected)
+    else setSelected(study.nodes[0]?.id ?? '')
+  }, [paper.id, study, selected])
   // The tree panel follows the selected node and newly added answers. Only that panel scrolls, never the page,
   // so on a phone (where panels stack and nothing scrolls on its own) choosing a node leaves the view alone.
   useEffect(() => {

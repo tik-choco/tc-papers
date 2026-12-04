@@ -43,6 +43,16 @@ export function saveCollapsed(paperId: string, ids: Set<string>) {
   try { if (ids.size) localStorage.setItem(collapsedKey(paperId), JSON.stringify([...ids])); else localStorage.removeItem(collapsedKey(paperId)) } catch { /* session only */ }
 }
 
+const sectionKey = (paperId: string) => `tc-papers:study-section-v1:${paperId}`
+
+export function loadStudySection(paperId: string) {
+  try { return localStorage.getItem(sectionKey(paperId)) } catch { return null }
+}
+
+export function saveStudySection(paperId: string, sectionId: string) {
+  try { localStorage.setItem(sectionKey(paperId), sectionId) } catch { /* session only */ }
+}
+
 /** Stated in the system prompt and again after the paper, which otherwise pulls the model into its own language. */
 const languageRule = (lang: StudyLang) =>
   `Write every prose field (thesis, labels, summaries, bullets, edge labels, questions) in ${STUDY_LANGS[lang].name}, even when the paper is written in another language. When you translate a technical term, give the original term in parentheses the first time it appears.`

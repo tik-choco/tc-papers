@@ -1,6 +1,8 @@
 import { render } from 'preact'
 import { act } from 'preact/test-utils'
 import { expect, it, vi } from 'vitest'
+import { App } from '../app'
+import { STORAGE_KEY } from '../lib/store'
 import { AI_ERROR_COPY, COPY } from '../copy'
 import { applyAnswer, parseStory } from '../lib/study'
 import type { Paper } from '../types'
@@ -41,5 +43,64 @@ it.each([
     expect(tree()?.textContent).not.toContain(afterMapping)
   } finally {
     act(() => render(null, container))
+  }
+})
+
+it('resumes each paper at its own section after reopening the app', () => {
+  const study = parseStory('{"nodes":[{"label":"Introduction"},{"label":"Method"},{"label":"Results"}]}', 'fixture')
+  const papers: Paper[] = ['First paper', 'Second paper'].map((title, index) => ({
+    id: String(index + 1).repeat(64), name: title + '.pdf', title, size: 1, addedAt: '2026-01-01', state: 'scanned', study,
+  }))
+  const container = document.createElement('div')
+  const blockedFetch = vi.fn(() => Promise.reject(new Error('External requests blocked')))
+  vi.stubGlobal('fetch', blockedFetch)
+  const url = location.href
+  const mount = () => act(() => render(<App />, container))
+  const unmount = () => act(() => render(null, container))
+  const click = (label: string, selector = 'button') => {
+    const button = [...container.querySelectorAll<HTMLElement>(selector)].find(el => el.textContent === label)
+    expect(button, label).toBeDefined()
+    act(() => button!.click())
+  }
+  const focus = () => container.querySelector('.focus h2')?.textContent
+
+  try {
+    history.replaceState(null, '', '/')
+    localStorage.setItem('tc-papers:onboarding-done', '1')
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(papers))
+    localStorage.setItem('tc-papers:last-opened', JSON.stringify({ id: papers[0]!.id, mode: 'study' }))
+    mount()
+    click('Continue reading First paper')
+    expect(focus()).toBe('Introduction')
+    click('Method', '.node-head')
+    expect(focus()).toBe('Method')
+
+    click('All papers')
+    click('Second paper', '.p-title')
+    click('Understand')
+    click('Results', '.node-head')
+    expect(focus()).toBe('Results')
+    click('All papers')
+    unmount()
+    mount()
+
+    click('Continue reading Second paper')
+    expect(focus()).toBe('Results')
+    click('All papers')
+    click('First paper', '.p-title')
+    click('Understand')
+    expect(focus()).toBe('Method')
+
+    unmount()
+    const revisedStudy = { ...study, nodes: study.nodes.filter(node => node.label !== 'Method') }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([{ ...papers[0], study: revisedStudy }, papers[1]]))
+    mount()
+    expect(focus()).toBe('Introduction')
+    expect(blockedFetch).not.toHaveBeenCalled()
+  } finally {
+    unmount()
+    localStorage.clear()
+    history.replaceState(null, '', url)
+    vi.unstubAllGlobals()
   }
 })
