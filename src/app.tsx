@@ -202,12 +202,13 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
             {t.continueReading(lastOpened.paper.title)}
           </button></li>
         </ul>}
-        <button class={papers.length === 0 ? 'dropzone empty' : 'dropzone'} disabled={Boolean(importProgress)} onClick={() => fileRef.current?.click()}>
+        <button class={papers.length === 0 ? 'dropzone empty' : 'dropzone'} aria-describedby={papers.length === 0 ? 'library-pdf-open-hint' : undefined} disabled={Boolean(importProgress)} onClick={() => fileRef.current?.click()}>
           <FileUp size={28} strokeWidth={1.5} />
           <strong class="dropzone-instruction">{t.drop}</strong>
           <strong class="dropzone-picker">{t.choosePdf}</strong>
           <span class="muted"><span class="dropzone-instruction">{t.choose} · </span>{t.limit}</span>
         </button>
+        {papers.length === 0 && <p id="library-pdf-open-hint" class="pdf-open-hint muted">{t.pdfOpenHint}</p>}
         {importProgress && <p role="status">{importProgress}</p>}
         {importFailures.map((failure, i) => <PdfFailure key={i} failure={failure}
           labels={PDF_ERROR_COPY[locale]} actions={errorLabels} errors={t.errors} sample={t.sample} loadingSample={loadingSample}

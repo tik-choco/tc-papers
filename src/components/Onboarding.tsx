@@ -15,6 +15,7 @@ export function Onboarding({ t: copy, locale, onClose, loadingSample, onSample, 
   const lang = settingsLocale(locale), ai = AI_COPY[lang]
   const [step, setStep] = useState(0)
   const progressId = useId()
+  const pdfOpenHintId = useId()
   const progress = t.stepProgress.replace('{n}', String(step + 1)).replace('{total}', String(STEP_COUNT))
   const heading = useRef<HTMLHeadingElement>(null)
   const previousStep = useRef(step)
@@ -94,11 +95,12 @@ export function Onboarding({ t: copy, locale, onClose, loadingSample, onSample, 
         <p class="muted">{t.doneNote}</p>
       </div>}
       <footer class="ob-footer">
+        {step === 0 && <p id={pdfOpenHintId} class="pdf-open-hint muted">{copy.pdfOpenHint}</p>}
         <div id={progressId} class="ob-dots" role="group" aria-label={progress}>{Array.from({ length: STEP_COUNT }, (_, i) => <span key={i} class={i === step ? 'active' : ''} aria-current={i === step ? 'step' : undefined} />)}</div>
         <div class="ob-actions">
           {step > 0 && <button class="ghost" type="button" onClick={() => setStep(step - 1)}><ArrowLeft size={15} />{t.back}</button>}
           <button class={step === 0 ? 'primary' : 'ghost'} type="button" disabled={loadingSample} onClick={onSample}>{loadingSample ? copy.sample.loading : copy.sample.first}</button>
-          {step === 0 && <button class="ghost" type="button" onClick={onOpenPdf}><FileUp size={15} />{copy.sample.openPdf}</button>}
+          {step === 0 && <button class="ghost" type="button" aria-describedby={pdfOpenHintId} onClick={onOpenPdf}><FileUp size={15} />{copy.sample.openPdf}</button>}
           {step === 0 && <button class="ghost" type="button" onClick={() => setStep(1)}>{t.start}<ArrowRight size={15} /></button>}
           {step === 1 && <button class="primary" type="button" onClick={() => setStep(2)}>{ai.continue}<ArrowRight size={15} /></button>}
           {step === 2 && <button class="primary" type="button" onClick={onClose}><Check size={15} />{t.finish}</button>}

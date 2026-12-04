@@ -51,6 +51,8 @@ main { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 4rem }
   .dropzone.empty .dropzone-picker { display: block }
 }
 .dropzone:hover { border-color: var(--primary) }
+.pdf-open-hint { font-size: .875rem; line-height: 1.5 }
+.dropzone + .pdf-open-hint { margin-top: .6rem; text-align: center }
 .drop-overlay { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: .5rem; background: color-mix(in srgb, var(--bg) 88%, transparent); border: 3px dashed var(--primary); pointer-events: none; z-index: 20 }
 
 .papers { list-style: none; margin: 1.25rem 0 0; padding: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden }
@@ -167,8 +169,8 @@ main { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 4rem }
 
 /* First-run onboarding wizard (components/Onboarding.tsx) */
 .modal-backdrop:has(> .ob-card) { background: #0002 }
-.ob-card, .dropzone.empty, .dropzone.empty ~ .from-viewer { --muted: #505d55 }
-[data-theme="dark"] :is(.ob-card, .dropzone.empty, .dropzone.empty ~ .from-viewer) { --muted: #adbbb3 }
+.ob-card, .dropzone.empty, .dropzone.empty + .pdf-open-hint, .dropzone.empty ~ .from-viewer { --muted: #505d55 }
+[data-theme="dark"] :is(.ob-card, .dropzone.empty, .dropzone.empty + .pdf-open-hint, .dropzone.empty ~ .from-viewer) { --muted: #adbbb3 }
 .ob-card { position: relative; width: min(560px, 100%); max-height: min(90vh, 720px); display: flex; flex-direction: column; border-radius: 16px; background: var(--surface); box-shadow: 0 12px 40px #0003; overflow: hidden; animation: ob-in .18s ease-out }
 @keyframes ob-in { from { opacity: 0; transform: scale(.97) } }
 .ob-close { position: absolute; top: .6rem; right: .6rem }
@@ -185,6 +187,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 4rem }
 .ob-features li { display: flex; align-items: flex-start; gap: .7rem; line-height: 1.6; font-size: .94rem }
 .ob-features li > svg { flex: none; box-sizing: content-box; padding: 6px; border-radius: 50%; color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent) }
 .ob-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; padding: .9rem 1.5rem 1.1rem; border-top: 1px solid var(--border) }
+.ob-footer > .pdf-open-hint { flex-basis: 100% }
 .ob-dots { display: flex; gap: .4rem }
 .ob-dots span { width: 8px; height: 8px; border-radius: 99px; background: var(--border); transition: width .2s ease, background .2s ease }
 .ob-dots span.active { width: 22px; background: var(--primary) }
