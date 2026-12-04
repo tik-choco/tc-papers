@@ -3,6 +3,17 @@ import axe from 'axe-core'
 import { COPY } from '../src/copy'
 import { pdfFixture } from './pdf-fixture'
 
+test.use({ serviceWorkers: 'block' })
+
+test.beforeEach(async ({ context, baseURL }) => {
+  const { origin, host } = new URL(baseURL!)
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+  await context.routeWebSocket('**/*', ws => {
+    if (new URL(ws.url()).host === host) ws.connectToServer()
+    else void ws.close()
+  })
+})
+
 async function expectReadableContrast(page: Page, state: string) {
   const violations = await page.evaluate(async () => {
     const { axe } = window as Window & { axe?: typeof import('axe-core') }
@@ -41,8 +52,11 @@ test('the first-run guide keeps keyboard focus inside and remembers Escape dismi
   await page.goto('/')
   const dialog = page.getByRole('dialog')
   const first = dialog.getByRole('button').first()
+  const sample = dialog.getByRole('button', { name: /^(Try a sample paper first|先にサンプル論文を試す)$/ })
   const last = dialog.getByRole('button').last()
   await expect(dialog).toBeVisible()
+  await expect(sample).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
   await expect(first).toBeFocused()
   await page.keyboard.press('Shift+Tab')
   await expect(last).toBeFocused()
@@ -117,13 +131,7 @@ test('the setup guide can be skipped and reopened from settings', async ({ page 
   await expect(page.getByRole('dialog', { name: /はじめてのセットアップ|First-time setup/ })).toBeVisible()
 })
 
-test('opens an imported PDF before asking for a review connection', async ({ page, context, baseURL }) => {
-  const { origin, host } = new URL(baseURL!)
-  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
-  await context.routeWebSocket('**/*', ws => {
-    if (new URL(ws.url()).host === host) ws.connectToServer()
-    else void ws.close()
-  })
+test('opens an imported PDF before asking for a review connection', async ({ page }) => {
   await page.goto('/')
   const guide = page.getByRole('dialog', { name: 'First-time setup' })
   const closeSetup = guide.getByRole('button', { name: 'Close', exact: true })
@@ -168,15 +176,9 @@ for (const [locale, copy] of [
 ] as const) {
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     test.describe(`welcome choices at ${viewport.width}×${viewport.height} in ${locale}`, () => {
-      test.use({ locale, viewport, serviceWorkers: 'block' })
+      test.use({ locale, viewport })
 
-      test('puts both reading choices before setup and describes PDF import once', async ({ page, baseURL }) => {
-        const origin = new URL(baseURL!).origin
-        await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
-        await page.routeWebSocket('**/*', ws => {
-          if (new URL(ws.url()).host === new URL(origin).host) ws.connectToServer()
-          else void ws.close()
-        })
+      test('puts both reading choices before setup and describes PDF import once', async ({ page }) => {
         await page.goto('/')
         const guide = page.getByRole('dialog')
         const sample = guide.getByRole('button', { name: copy.sample.first, exact: true })
@@ -205,7 +207,9 @@ for (const [locale, copy] of [
         expect(await page.evaluate(() => document.scrollingElement!.scrollHeight <= innerHeight)).toBe(true)
         expect(await guide.locator('.ob-body').evaluate(element => element.scrollHeight <= element.clientHeight)).toBe(true)
 
-        for (const button of [sample, openPdf, start]) {
+        await expect(sample).toBeFocused()
+        await expect(sample).toHaveCSS('outline-style', 'solid')
+        for (const button of [openPdf, start]) {
           await page.keyboard.press('Tab')
           await expect(button).toBeFocused()
         }
@@ -227,9 +231,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
   test.describe(`opening your own PDF from the welcome step at ${viewport.width}×${viewport.height}`, () => {
     test.use({ locale: 'en-US', viewport })
 
-    test('opens a text PDF in Understand mode without an AI connection', async ({ page, context, baseURL }) => {
-      const origin = new URL(baseURL!).origin
-      await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+    test('opens a text PDF in Understand mode without an AI connection', async ({ page }) => {
       await page.goto('/')
       const guide = page.getByRole('dialog', { name: 'First-time setup' })
       const chooser = page.waitForEvent('filechooser')

@@ -17,7 +17,7 @@ for (const [locale, language] of [['en', 'en'], ['ja', 'ja'], ['zh-CN', 'zh']] a
   test.describe(`first launch in ${locale}`, () => {
     test.use({ locale, storageState: { cookies: [], origins: [] }, serviceWorkers: 'block' })
 
-    test('reaches the sample score and Understanding graph from the welcome screen', async ({ page, context, baseURL }, testInfo) => {
+    test('reaches the sample score with one Enter press and the Understanding graph by keyboard', async ({ page, context, baseURL }, testInfo) => {
       const { origin, host } = new URL(baseURL!)
       await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
       await context.routeWebSocket('**/*', ws => {
@@ -47,7 +47,8 @@ for (const [locale, language] of [['en', 'en'], ['ja', 'ja'], ['zh-CN', 'zh']] a
       await page.goto('/', { waitUntil: 'commit' })
       expect(await page.evaluate(() => navigator.language)).toBe(locale)
       const guide = page.getByRole('dialog', { name: copy.onboarding.label, exact: true })
-      await guide.getByRole('button', { name: copy.sample.first, exact: true }).click()
+      await expect(guide.getByRole('button', { name: copy.sample.first, exact: true })).toBeFocused()
+      await page.keyboard.press('Enter')
 
       const score = page.locator('.verdict .score-badge:visible')
       await expect(score).toHaveText('57')
@@ -57,7 +58,11 @@ for (const [locale, language] of [['en', 'en'], ['ja', 'ja'], ['zh-CN', 'zh']] a
       await expect(page.getByRole('tab', { name: copy.study.reviewTab, exact: true, selected: true })).toBeVisible()
 
       const understandTab = page.getByRole('tab', { name: copy.study.tab, exact: true })
-      await understandTab.click()
+      for (let tabs = 0; tabs < 10 && !await understandTab.evaluate(tab => tab === document.activeElement); tabs++) {
+        await page.keyboard.press('Tab')
+      }
+      await expect(understandTab).toBeFocused()
+      await page.keyboard.press('Enter')
       await expect(page.locator('.graph-panel .story-node.k-problem:visible')).toBeInViewport()
       const understanding = await measure()
       await expect(understandTab).toHaveAttribute('aria-selected', 'true')
@@ -68,8 +73,7 @@ for (const [locale, language] of [['en', 'en'], ['ja', 'ja'], ['zh-CN', 'zh']] a
 
       const screens = [copy.onboarding.welcome, copy.study.reviewTab, copy.study.tab]
       await writeFile(testInfo.outputPath('first-run-sample.json'), JSON.stringify({ locale, screens, review, understanding }, null, 2) + '\n')
-      expect(review.actions, 'actions from launch to the scored review').toBeLessThanOrEqual(1)
-      expect(understanding.actions, 'actions from launch to the Understanding graph').toBeLessThanOrEqual(2)
+      expect(review).toMatchObject({ clicks: 0, keyPresses: 1, actions: 1 })
     })
   })
 }

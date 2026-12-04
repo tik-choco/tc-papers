@@ -22,10 +22,11 @@ export function Onboarding({ t: copy, locale, onClose, loadingSample, onSample, 
   const previousStep = useRef(step)
   const dialog = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
+  const sampleButton = useRef<HTMLButtonElement>(null)
 
   useLayoutEffect(() => {
     const previousFocus = document.activeElement
-    closeButton.current?.focus()
+    sampleButton.current?.focus()
     return () => {
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus()
     }
@@ -84,7 +85,7 @@ export function Onboarding({ t: copy, locale, onClose, loadingSample, onSample, 
         <div class="ob-hero"><Sparkles size={34} /></div>
         <h2 ref={heading} class="ob-title" tabIndex={-1} aria-describedby={progressId}>{t.welcome}</h2>
         <div>
-          <button class="primary" type="button" aria-describedby={sampleHintId} disabled={loadingSample} onClick={onSample}>{loadingSample ? copy.sample.loading : copy.sample.first}</button>
+          <button ref={sampleButton} class="primary" type="button" aria-describedby={sampleHintId} disabled={loadingSample} onClick={onSample}>{loadingSample ? copy.sample.loading : copy.sample.first}</button>
           <p id={sampleHintId} class="muted" aria-hidden="true">{t.samplePreview}</p>
         </div>
         <div>
