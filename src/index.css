@@ -205,6 +205,7 @@ main { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 4rem }
 .primary { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: .55rem 1rem; border-radius: 10px; background: var(--primary); color: var(--surface); font-weight: 600 }
 .primary .spinner { width: 14px; height: 14px; vertical-align: 0 }
 .from-viewer { margin: .6rem auto 0; display: flex; width: fit-content }
+.viewer-pick-hint { margin: .35rem 0 0; text-align: center }
 
 /* Understanding mode */
 main.wide { max-width: 1480px }

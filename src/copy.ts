@@ -98,7 +98,7 @@ export const COPY = {
     },
     continueReading: (title: string) => `「${title}」の続きを読む`,
     viewer: {
-      pick: 'tc-pdf-viewer から選ぶ', title: 'tc-pdf-viewer の PDF', search: 'ファイル名で絞り込み', empty: 'tc-pdf-viewer に PDF がありません。',
+      pick: 'tc-pdf-viewer から選ぶ', hint: 'tc-pdf-viewer にある PDF を取り込めます。', title: 'tc-pdf-viewer の PDF', search: 'ファイル名で絞り込み', empty: 'tc-pdf-viewer に PDF がありません。',
       unknown: 'このサイトで tc-pdf-viewer がまだ使われていません。tc-pdf-viewer で PDF を追加すると、ここから選べます。', open: 'tc-pdf-viewer を開く',
       note: '選んだ PDF は TC Papers にコピーされ、理解モードで開きます（tc-pdf-viewer 側は変更しません）。',
     },
@@ -209,7 +209,7 @@ export const COPY = {
     },
     continueReading: (title: string) => `Continue reading ${title}`,
     viewer: {
-      pick: 'Pick from tc-pdf-viewer', title: 'PDFs in tc-pdf-viewer', search: 'Filter by name', empty: 'No PDFs in tc-pdf-viewer yet.',
+      pick: 'Pick from tc-pdf-viewer', hint: 'Import PDFs you already have in tc-pdf-viewer.', title: 'PDFs in tc-pdf-viewer', search: 'Filter by name', empty: 'No PDFs in tc-pdf-viewer yet.',
       unknown: 'tc-pdf-viewer has not been used on this site yet. Add PDFs there and they show up here.', open: 'Open tc-pdf-viewer',
       note: 'The PDF is copied into TC Papers and opens in understanding mode (tc-pdf-viewer is not changed).',
     },
@@ -320,7 +320,7 @@ export const COPY = {
     },
     continueReading: (title: string) => `继续阅读《${title}》`,
     viewer: {
-      pick: '从 tc-pdf-viewer 中选择', title: 'tc-pdf-viewer 中的 PDF', search: '按文件名筛选', empty: 'tc-pdf-viewer 中暂无 PDF。',
+      pick: '从 tc-pdf-viewer 中选择', hint: '导入 tc-pdf-viewer 中已有的 PDF。', title: 'tc-pdf-viewer 中的 PDF', search: '按文件名筛选', empty: 'tc-pdf-viewer 中暂无 PDF。',
       unknown: '此站点尚未使用过 tc-pdf-viewer。请先在其中添加 PDF，再从这里选择。', open: '打开 tc-pdf-viewer',
       note: '所选 PDF 将复制到 TC Papers，并在理解模式中打开。tc-pdf-viewer 中的文件保持原样。',
     },

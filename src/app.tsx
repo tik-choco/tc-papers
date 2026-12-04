@@ -231,7 +231,8 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
         {importFailures.map((failure, i) => <PdfFailure key={i} failure={failure}
           labels={PDF_ERROR_COPY[locale]} actions={errorLabels} errors={t.errors} sample={t.sample} loadingSample={loadingSample}
           onChoose={() => fileRef.current?.click()} onSettings={openOcrSettings} onSample={() => void trySample()} />)}
-        <button class="ghost from-viewer" disabled={Boolean(importProgress)} onClick={() => setPicker(true)}><Library size={15} />{t.viewer.pick}</button>
+        <button class="ghost from-viewer" aria-describedby="viewer-pick-hint" disabled={Boolean(importProgress)} onClick={() => setPicker(true)}><Library size={15} />{t.viewer.pick}</button>
+        <p id="viewer-pick-hint" class="muted small viewer-pick-hint">{t.viewer.hint}</p>
         {papers.length === 0 && !onboarding && !importFailures.length && !importProgress && <button class="ghost from-viewer" disabled={loadingSample} onClick={() => void trySample()}>{loadingSample ? t.sample.loading : t.sample.try}</button>}
         {papers.length > 0 && <ul class="papers">
           {papers.map(paper => <li key={paper.id}>
@@ -250,10 +251,10 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
       </>}
     </main>
 
-    <input ref={fileRef} type="file" accept=".pdf,application/pdf" multiple hidden onChange={e => { void addFiles(Array.from(e.currentTarget.files || [])); e.currentTarget.value = '' }} />
+    <input ref={fileRef} type="file" accept=".pdf,application/pdf" multiple hidden onChange={e => { const files = Array.from(e.currentTarget.files || []); if (files.length) setPicker(false); void addFiles(files); e.currentTarget.value = '' }} />
     {dragging && <div class="drop-overlay"><FileUp size={40} strokeWidth={1.5} /><strong>{t.drop}</strong></div>}
     {notice && <div class="toast" role="alert"><span>{notice}</span><button class="icon" aria-label={t.close} onClick={() => setNotice('')}><X size={15} /></button></div>}
-    {picker && <ViewerPicker t={t} onPick={file => addFiles([file], true)} onError={(name, error) => showImportFailures([{ name, error }])} onClose={() => setPicker(false)} />}
+    {picker && <ViewerPicker t={t} onChoose={() => fileRef.current?.click()} onPick={file => addFiles([file], true)} onError={(name, error) => showImportFailures([{ name, error }])} onClose={() => setPicker(false)} />}
     {settings && <AiSettings key={settingsVersion} locale={locale} network={network} openTasks={ocrSettings} pendingVaultCode={pendingVaultCode}
       onResolveVaultLink={() => setPendingVaultCode(null)}
       onClose={() => { setSettings(false); setLinkSettings(false) }}

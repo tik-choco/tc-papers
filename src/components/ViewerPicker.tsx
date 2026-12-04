@@ -1,11 +1,11 @@
 import { useLayoutEffect, useMemo, useState } from 'preact/hooks'
-import { ExternalLink, FileText, X } from 'lucide-preact'
+import { ExternalLink, FileText, FileUp, X } from 'lucide-preact'
 import type { Copy } from '../copy'
 import { backdropClose } from '../lib/backdrop'
 import { PDF_VIEWER_INDEX_KEY, listViewerFiles, loadViewerFile, pdfViewerKnown, type ViewerFile } from '../lib/pdfViewerLibrary'
 
 /** Lists tc-pdf-viewer's library (same origin) and hands the chosen PDF over as a File. */
-export function ViewerPicker({ t, onPick, onError, onClose }: { t: Copy; onPick: (file: File) => Promise<void>; onError: (name: string, error: unknown) => void; onClose: () => void }) {
+export function ViewerPicker({ t, onChoose, onPick, onError, onClose }: { t: Copy; onChoose: () => void; onPick: (file: File) => Promise<void>; onError: (name: string, error: unknown) => void; onClose: () => void }) {
   const [files, setFiles] = useState(listViewerFiles)
   const [filter, setFilter] = useState('')
   const [loading, setLoading] = useState('')
@@ -36,6 +36,7 @@ export function ViewerPicker({ t, onPick, onError, onClose }: { t: Copy; onPick:
       {files.length > 6 && <input class="picker-search" type="search" placeholder={t.viewer.search} value={filter} onInput={e => setFilter(e.currentTarget.value)} />}
       {files.length === 0 ? <div class="picker-empty">
         <p class="muted">{pdfViewerKnown() ? t.viewer.empty : t.viewer.unknown}</p>
+        <button class="primary" autoFocus onClick={onChoose}><FileUp size={15} />{t.choosePdf}</button>
         <a class="ghost" href="../tc-pdf-viewer/" target="_blank" rel="noopener"><ExternalLink size={15} />{t.viewer.open}</a>
       </div> : <ul class="picker-list">
         {shown.map(file => <li key={file.cid + file.name}>
