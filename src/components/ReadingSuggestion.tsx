@@ -15,7 +15,7 @@ export const READING_SUGGESTION_COPY = {
     invalid: 'The service did not return a section from this outline. Try again, or pick a section from the outline.',
     unavailable: 'The decision service could not provide a suggestion. Try again.',
     timeout: 'The request timed out or was interrupted. Check that your service or room provider is reachable, then try again.',
-    guide: 'Reading suggestions guide', guidePath: 'reading-suggestions.md',
+    settings: 'Open AI settings', guide: 'Reading suggestions guide', guidePath: 'reading-suggestions.md',
   },
   ja: {
     ask: '次に読む箇所を提案', loading: '次に読む箇所を探しています…', open: '次に読む',
@@ -26,7 +26,7 @@ export const READING_SUGGESTION_COPY = {
     invalid: '論文の構成に含まれる箇所を取得できませんでした。もう一度試すか、構成から箇所を選んでください。',
     unavailable: '提案を取得できませんでした。もう一度お試しください。',
     timeout: 'リクエストがタイムアウトしたか、中断されました。サービスまたはルームの提供元に接続できることを確認してから、もう一度お試しください。',
-    guide: '次に読む箇所の提案ガイド', guidePath: 'reading-suggestions.ja.md',
+    settings: 'AI 設定を開く', guide: '次に読む箇所の提案ガイド', guidePath: 'reading-suggestions.ja.md',
   },
   'zh-CN': {
     ask: '推荐下一处阅读内容', loading: '正在查找下一处阅读内容…', open: '接着读',
@@ -37,7 +37,7 @@ export const READING_SUGGESTION_COPY = {
     invalid: '服务未返回提纲中的任何章节。请重试，或从提纲中选择章节。',
     unavailable: '决策服务暂时无法提供建议，请重试。',
     timeout: '请求超时或中断。请确认服务或房间提供方可连接，然后重试。',
-    guide: '阅读建议指南', guidePath: 'reading-suggestions.zh.md',
+    settings: '打开 AI 设置', guide: '阅读建议指南', guidePath: 'reading-suggestions.zh.md',
   },
   'zh-TW': {
     ask: '推薦下一處閱讀內容', loading: '正在尋找下一處閱讀內容…', open: '接著讀',
@@ -48,12 +48,14 @@ export const READING_SUGGESTION_COPY = {
     invalid: '服務未回傳大綱中的任何章節。請重試，或從大綱中選擇章節。',
     unavailable: '決策服務暫時無法提供建議，請重試。',
     timeout: '請求逾時或中斷。請確認服務或房間提供方可連線，然後重試。',
-    guide: '閱讀建議指南', guidePath: 'reading-suggestions.zh.md',
+    settings: '開啟 AI 設定', guide: '閱讀建議指南', guidePath: 'reading-suggestions.zh.md',
   },
-} satisfies Record<ReturnType<typeof settingsLocale>, Record<SuggestionError | 'ask' | 'loading' | 'open' | 'guide' | 'guidePath', string>>
+} satisfies Record<ReturnType<typeof settingsLocale>, Record<SuggestionError | 'ask' | 'loading' | 'open' | 'settings' | 'guide' | 'guidePath', string>>
 
-export function ReadingSuggestion({ study, focus, locale, onSelect }: {
-  study: Study; focus: StoryNode; locale: Locale; onSelect: (id: string) => void
+const SETTINGS_ERRORS = new Set<SuggestionError>(['configure', 'access', 'model'])
+
+export function ReadingSuggestion({ study, focus, locale, onSelect, onSettings }: {
+  study: Study; focus: StoryNode; locale: Locale; onSelect: (id: string) => void; onSettings?: () => void
 }) {
   const lang = locale === 'zh' ? settingsLocale(locale) : locale
   const t = READING_SUGGESTION_COPY[lang]
@@ -77,6 +79,9 @@ export function ReadingSuggestion({ study, focus, locale, onSelect }: {
         {t[result.error]}{' '}
         <a href={`https://github.com/tik-choco/tc-papers/blob/main/docs/${t.guidePath}`}
           target="_blank" rel="noopener noreferrer">{t.guide}</a>
+        {onSettings && SETTINGS_ERRORS.has(result.error) && <>
+          {' '}<button type="button" class="ghost" onClick={onSettings}>{t.settings}</button>
+        </>}
       </>}
       {suggested && <button type="button" class="ghost" onClick={() => onSelect(suggested.id)}>
         {t.open} · <MathText text={suggested.label} />

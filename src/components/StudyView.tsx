@@ -246,7 +246,7 @@ export function StudyView({ paper, t, errorLabels, onSettings, onSetup, locale, 
         <p><MathText text={focus.summary} /></p>
         {focus.pages.length > 0 && <p class="pages">{focus.pages.map(page => <button key={page} class="page-ref" onClick={() => jump(page)}>p.{page}</button>)}</p>}
         {study.nodes.length > 1 && <ReadingSuggestion key={JSON.stringify([paper.id, study.createdAt, focus.id])}
-          study={study} focus={focus} locale={locale} onSelect={setSelected} />}
+          study={study} focus={focus} locale={locale} onSelect={setSelected} onSettings={onSettings} />}
         {(study.tree[focus.id] || []).length > 0 && <div class="focus-points"><Points points={study.tree[focus.id]!} fresh={fresh.points} questions={questions} fold={fold} t={t} onPage={jump} /></div>}
       </section> : pending,
     },
