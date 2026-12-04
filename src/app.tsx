@@ -239,6 +239,6 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
       onResolveVaultLink={() => setPendingVaultCode(null)}
       onClose={() => { setSettings(false); setLinkSettings(false) }}
       onSetup={() => { setSettings(false); setLinkSettings(false); setOnboarding(true) }} />}
-    {onboarding && !(settings && linkSettings) && <Onboarding t={t} locale={locale} onClose={closeOnboarding} loadingSample={loadingSample} onSample={() => void trySample()} />}
+    {onboarding && !(settings && linkSettings) && <Onboarding t={t} locale={locale} onClose={closeOnboarding} loadingSample={loadingSample} onSample={() => void trySample()} onOpenPdf={() => fileRef.current?.click()} />}
   </div>
 }

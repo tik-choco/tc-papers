@@ -1,4 +1,4 @@
-// First-run guide: welcome -> shared AI settings (optional) -> feature tour.
+// First-run guide: welcome (sample, own PDF, or setup) -> shared AI settings (optional) -> feature tour.
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { ArrowLeft, ArrowRight, Check, ClipboardCheck, Cloud, Cpu, FileUp, Library, ScanText, Sparkles, Waypoints, X } from 'lucide-preact'
 import { LlmSettings } from '@tik-choco/mistai/preact'
@@ -10,7 +10,7 @@ import type { Copy, Locale } from '../copy'
 const STEP_COUNT = 3
 const localSettings = { get: loadAiPreferences, set: saveAiPreferences, subscribe: subscribeAiPreferences }
 
-export function Onboarding({ t: copy, locale, onClose, loadingSample, onSample }: { t: Copy; locale: Locale; onClose: () => void; loadingSample: boolean; onSample: () => void }) {
+export function Onboarding({ t: copy, locale, onClose, loadingSample, onSample, onOpenPdf }: { t: Copy; locale: Locale; onClose: () => void; loadingSample: boolean; onSample: () => void; onOpenPdf: () => void }) {
   const t = copy.onboarding
   const lang = settingsLocale(locale), ai = AI_COPY[lang]
   const [step, setStep] = useState(0)
@@ -98,6 +98,7 @@ export function Onboarding({ t: copy, locale, onClose, loadingSample, onSample }
         <div class="ob-actions">
           {step > 0 && <button class="ghost" type="button" onClick={() => setStep(step - 1)}><ArrowLeft size={15} />{t.back}</button>}
           <button class={step === 0 ? 'primary' : 'ghost'} type="button" disabled={loadingSample} onClick={onSample}>{loadingSample ? copy.sample.loading : copy.sample.first}</button>
+          {step === 0 && <button class="ghost" type="button" onClick={onOpenPdf}><FileUp size={15} />{copy.sample.openPdf}</button>}
           {step === 0 && <button class="ghost" type="button" onClick={() => setStep(1)}>{t.start}<ArrowRight size={15} /></button>}
           {step === 1 && <button class="primary" type="button" onClick={() => setStep(2)}>{ai.continue}<ArrowRight size={15} /></button>}
           {step === 2 && <button class="primary" type="button" onClick={onClose}><Check size={15} />{t.finish}</button>}

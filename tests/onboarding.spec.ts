@@ -152,22 +152,22 @@ test('opens an imported PDF before asking for a review connection', async ({ pag
   await expect(page.locator('.papers li')).toHaveCount(1)
 })
 
-for (const { locale, sample, start } of [
-  { locale: 'en-US', sample: 'Try a sample paper first', start: 'Get started' },
-  { locale: 'ja-JP', sample: '先にサンプル論文を試す', start: 'はじめる' },
-  { locale: 'zh-CN', sample: '先试读示例论文', start: '开始使用' },
+for (const { locale, sample, openPdf, start } of [
+  { locale: 'en-US', sample: 'Try a sample paper first', openPdf: 'Open your own PDF', start: 'Get started' },
+  { locale: 'ja-JP', sample: '先にサンプル論文を試す', openPdf: '自分の PDF を開く', start: 'はじめる' },
+  { locale: 'zh-CN', sample: '先试读示例论文', openPdf: '打开自己的 PDF', start: '开始使用' },
 ]) {
   test.describe(`welcome step at 390×844 in ${locale}`, () => {
     test.use({ locale, viewport: { width: 390, height: 844 } })
 
-    test('shows both first actions and the whole welcome text without scrolling', async ({ page }) => {
+    test('shows the first actions and the whole welcome text without scrolling', async ({ page }) => {
       await page.goto('/')
       const guide = page.getByRole('dialog')
       await expect(guide).toBeVisible()
       await guide.evaluate(async element => {
         await Promise.all(element.getAnimations().map(animation => animation.finished))
       })
-      for (const name of [sample, start]) {
+      for (const name of [sample, openPdf, start]) {
         const box = await guide.getByRole('button', { name, exact: true }).boundingBox()
         expect(box, name).not.toBeNull()
         expect(box!.x, name).toBeGreaterThanOrEqual(0)
@@ -178,6 +178,40 @@ for (const { locale, sample, start } of [
       expect(await page.evaluate(() => document.scrollingElement!.scrollHeight <= innerHeight)).toBe(true)
       // The welcome text itself must not hide behind an inner scroll area either.
       expect(await guide.locator('.ob-body').evaluate(element => element.scrollHeight <= element.clientHeight)).toBe(true)
+    })
+  })
+}
+
+for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+  test.describe(`opening your own PDF from the welcome step at ${viewport.width}×${viewport.height}`, () => {
+    test.use({ locale: 'en-US', viewport })
+
+    test('opens a text PDF in Understand mode without an AI connection', async ({ page, context, baseURL }) => {
+      const origin = new URL(baseURL!).origin
+      await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+      await page.goto('/')
+      const guide = page.getByRole('dialog', { name: 'First-time setup' })
+      const chooser = page.waitForEvent('filechooser')
+      await guide.getByRole('button', { name: 'Open your own PDF', exact: true }).click()
+      await (await chooser).setFiles({ name: 'sparse.pdf', mimeType: 'application/pdf', buffer: pdfFixture() })
+      await expect(guide).toHaveCount(0)
+      await expect(page.locator('.pdf-page[data-page="1"] .textLayer span').first()).toBeVisible({ timeout: 20_000 })
+      await expect(page.getByRole('tab', { name: 'Understand' })).toHaveAttribute('aria-selected', 'true')
+    })
+
+    test('canceling the file picker keeps the guide and its other paths usable', async ({ page }) => {
+      await page.goto('/')
+      const guide = page.getByRole('dialog', { name: 'First-time setup' })
+      const chooser = page.waitForEvent('filechooser')
+      await guide.getByRole('button', { name: 'Open your own PDF', exact: true }).click()
+      await chooser // Leaving the picker without choosing a file is the same as canceling it.
+      await expect(guide).toBeVisible()
+      await expect(guide.getByRole('button', { name: 'Try a sample paper first', exact: true })).toBeEnabled()
+      await guide.getByRole('button', { name: 'Get started', exact: true }).click()
+      await expect(guide.locator('.connection-add-button')).toBeVisible()
+      await guide.getByRole('button', { name: 'Close', exact: true }).click()
+      await expect(guide).toHaveCount(0)
+      await expect(page.locator('.dropzone.empty')).toBeVisible()
     })
   })
 }
