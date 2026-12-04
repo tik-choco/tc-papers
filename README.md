@@ -2,7 +2,9 @@
 
 English | [日本語](README.ja.md) | [中文](README.zh.md)
 
-Read research papers with AI. Drop a PDF to get a reviewer-style score, or explore the paper's story as a graph by asking questions.
+Choose “Try a sample paper first” on the welcome screen to explore a scored review and the Understanding graph and tree without uploading a PDF or setting up a connection.
+
+Open your own PDF with selectable text to read it in Understanding mode without AI setup. To get a reviewer-style score, open the “Review” tab and choose “Start review”. The app prompts you to set up a review connection if needed.
 
 Live: https://tik-choco.github.io/tc-papers/
 
