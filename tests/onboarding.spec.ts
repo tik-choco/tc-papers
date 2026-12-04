@@ -118,13 +118,20 @@ test('the setup guide can be skipped and reopened from settings', async ({ page 
 })
 
 test('opens an imported PDF before asking for a review connection', async ({ page, context, baseURL }) => {
-  const origin = new URL(baseURL!).origin
+  const { origin, host } = new URL(baseURL!)
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+  await context.routeWebSocket('**/*', ws => {
+    if (new URL(ws.url()).host === host) ws.connectToServer()
+    else void ws.close()
+  })
   await page.goto('/')
   const guide = page.getByRole('dialog', { name: 'First-time setup' })
   const closeSetup = guide.getByRole('button', { name: 'Close', exact: true })
   await closeSetup.click()
-  await page.locator('input[type=file]').setInputFiles({
+  await expect(page.getByText(COPY.en.pdfStorageHint, { exact: true })).toBeInViewport()
+  const chooser = page.waitForEvent('filechooser')
+  await page.locator('.dropzone.empty').click()
+  await (await chooser).setFiles({
     name: 'sparse.pdf', mimeType: 'application/pdf', buffer: pdfFixture(),
   })
   const firstPage = page.locator('.pdf-page[data-page="1"] .textLayer span').first()
@@ -209,7 +216,8 @@ for (const [locale, copy] of [
         await page.keyboard.press('Escape')
         await expect(guide).toBeHidden()
         await expect(hint).toBeVisible()
-        await expect(page.locator('.dropzone.empty')).toHaveAccessibleDescription(copy.pdfOpenHint)
+        await expect(page.getByText(copy.pdfStorageHint, { exact: true })).toBeInViewport()
+        await expect(page.locator('.dropzone.empty')).toHaveAccessibleDescription(`${copy.pdfOpenHint} ${copy.pdfStorageHint}`)
       })
     })
   }

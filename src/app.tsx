@@ -228,7 +228,10 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
           <strong class="dropzone-picker">{t.choosePdf}</strong>
           <span class="muted"><span class="dropzone-instruction">{t.choose} · </span>{t.limit}</span>
         </button>
-        {showLibraryPdfHint && <p id="library-pdf-open-hint" class="pdf-open-hint muted">{t.pdfOpenHint}</p>}
+        {showLibraryPdfHint && <div id="library-pdf-open-hint" class="pdf-open-hint muted">
+          <div>{t.pdfOpenHint}</div>
+          <div>{t.pdfStorageHint}</div>
+        </div>}
         {importProgress && <p role="status">{importProgress}</p>}
         {importFailures.map((failure, i) => <PdfFailure key={i} failure={failure}
           labels={PDF_ERROR_COPY[locale]} actions={errorLabels} errors={t.errors} sample={t.sample} loadingSample={loadingSample}
