@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import axe from 'axe-core'
+import { COPY } from '../src/copy'
 import { pdfFixture } from './pdf-fixture'
 
 async function expectReadableContrast(page: Page, state: string) {
@@ -153,34 +154,65 @@ test('opens an imported PDF before asking for a review connection', async ({ pag
   await expect(page.locator('.papers li')).toHaveCount(1)
 })
 
-for (const { locale, sample, openPdf, start } of [
-  { locale: 'en-US', sample: 'Try a sample paper first', openPdf: 'Open your own PDF', start: 'Get started' },
-  { locale: 'ja-JP', sample: '先にサンプル論文を試す', openPdf: '自分の PDF を開く', start: 'はじめる' },
-  { locale: 'zh-CN', sample: '先试读示例论文', openPdf: '打开自己的 PDF', start: '开始使用' },
-]) {
-  test.describe(`welcome step at 390×844 in ${locale}`, () => {
-    test.use({ locale, viewport: { width: 390, height: 844 } })
+for (const [locale, copy] of [
+  ['en-US', COPY.en],
+  ['ja-JP', COPY.ja],
+  ['zh-CN', COPY.zh],
+] as const) {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    test.describe(`welcome choices at ${viewport.width}×${viewport.height} in ${locale}`, () => {
+      test.use({ locale, viewport, serviceWorkers: 'block' })
 
-    test('shows the first actions and the whole welcome text without scrolling', async ({ page }) => {
-      await page.goto('/')
-      const guide = page.getByRole('dialog')
-      await expect(guide).toBeVisible()
-      await guide.evaluate(async element => {
-        await Promise.all(element.getAnimations().map(animation => animation.finished))
+      test('puts both reading choices before setup and describes PDF import once', async ({ page, baseURL }) => {
+        const origin = new URL(baseURL!).origin
+        await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+        await page.routeWebSocket('**/*', ws => {
+          if (new URL(ws.url()).host === new URL(origin).host) ws.connectToServer()
+          else void ws.close()
+        })
+        await page.goto('/')
+        const guide = page.getByRole('dialog')
+        const sample = guide.getByRole('button', { name: copy.sample.first, exact: true })
+        const openPdf = guide.getByRole('button', { name: copy.sample.openPdf, exact: true })
+        const start = guide.getByRole('button', { name: copy.onboarding.start, exact: true })
+        const hint = page.getByText(copy.pdfOpenHint, { exact: true })
+        await expect(guide).toBeVisible()
+        await guide.evaluate(async element => {
+          await Promise.all(element.getAnimations().map(animation => animation.finished))
+        })
+        await expect(hint).toHaveCount(1)
+        await expect(hint).toBeVisible()
+        await expect(hint).toHaveAttribute('aria-hidden', 'true')
+        await expect(openPdf).toHaveAccessibleDescription(copy.pdfOpenHint)
+        await expect(sample).toHaveAccessibleDescription(copy.onboarding.samplePreview)
+
+        let previousBottom = 0
+        for (const control of [sample, openPdf, guide.getByText(copy.onboarding.intro), start]) {
+          const box = (await control.boundingBox())!
+          expect(box.x).toBeGreaterThanOrEqual(0)
+          expect(box.y).toBeGreaterThanOrEqual(previousBottom)
+          expect(box.x + box.width).toBeLessThanOrEqual(viewport.width)
+          previousBottom = box.y + box.height
+          expect(previousBottom).toBeLessThanOrEqual(viewport.height)
+        }
+        expect(await page.evaluate(() => document.scrollingElement!.scrollHeight <= innerHeight)).toBe(true)
+        expect(await guide.locator('.ob-body').evaluate(element => element.scrollHeight <= element.clientHeight)).toBe(true)
+
+        for (const button of [sample, openPdf, start]) {
+          await page.keyboard.press('Tab')
+          await expect(button).toBeFocused()
+        }
+        await page.keyboard.press('Shift+Tab')
+        const chooser = page.waitForEvent('filechooser')
+        await page.keyboard.press('Enter')
+        await chooser
+        await page.keyboard.press('Escape')
+        await expect(guide).toBeHidden()
+        await expect(hint).toBeVisible()
+        await expect(page.locator('.dropzone.empty')).toHaveAccessibleDescription(copy.pdfOpenHint)
       })
-      for (const name of [sample, openPdf, start]) {
-        const box = await guide.getByRole('button', { name, exact: true }).boundingBox()
-        expect(box, name).not.toBeNull()
-        expect(box!.x, name).toBeGreaterThanOrEqual(0)
-        expect(box!.y, name).toBeGreaterThanOrEqual(0)
-        expect(box!.x + box!.width, name).toBeLessThanOrEqual(390)
-        expect(box!.y + box!.height, name).toBeLessThanOrEqual(844)
-      }
-      expect(await page.evaluate(() => document.scrollingElement!.scrollHeight <= innerHeight)).toBe(true)
-      // The welcome text itself must not hide behind an inner scroll area either.
-      expect(await guide.locator('.ob-body').evaluate(element => element.scrollHeight <= element.clientHeight)).toBe(true)
     })
-  })
+  }
 }
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {

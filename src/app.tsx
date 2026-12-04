@@ -186,6 +186,8 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
   const studying = Boolean(selected) && mode === 'study'
   const lastOpened = !location.hash ? restoreLastOpened(papers) : undefined
   const openedId = selected?.id
+  const showGuide = onboarding && !(settings && linkSettings)
+  const showLibraryPdfHint = papers.length === 0 && !showGuide
 
   useLayoutEffect(() => {
     if (openedId) saveLastOpened(openedId, mode)
@@ -220,13 +222,13 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
             {t.continueReading(lastOpened.paper.title)}
           </button></li>
         </ul>}
-        <button class={papers.length === 0 ? 'dropzone empty' : 'dropzone'} aria-describedby={papers.length === 0 ? 'library-pdf-open-hint' : undefined} disabled={Boolean(importProgress)} onClick={() => fileRef.current?.click()}>
+        <button class={papers.length === 0 ? 'dropzone empty' : 'dropzone'} aria-describedby={showLibraryPdfHint ? 'library-pdf-open-hint' : undefined} disabled={Boolean(importProgress)} onClick={() => fileRef.current?.click()}>
           <FileUp size={28} strokeWidth={1.5} />
           <strong class="dropzone-instruction">{t.drop}</strong>
           <strong class="dropzone-picker">{t.choosePdf}</strong>
           <span class="muted"><span class="dropzone-instruction">{t.choose} · </span>{t.limit}</span>
         </button>
-        {papers.length === 0 && <p id="library-pdf-open-hint" class="pdf-open-hint muted">{t.pdfOpenHint}</p>}
+        {showLibraryPdfHint && <p id="library-pdf-open-hint" class="pdf-open-hint muted">{t.pdfOpenHint}</p>}
         {importProgress && <p role="status">{importProgress}</p>}
         {importFailures.map((failure, i) => <PdfFailure key={i} failure={failure}
           labels={PDF_ERROR_COPY[locale]} actions={errorLabels} errors={t.errors} sample={t.sample} loadingSample={loadingSample}
@@ -259,6 +261,6 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
       onResolveVaultLink={() => setPendingVaultCode(null)}
       onClose={() => { setSettings(false); setLinkSettings(false) }}
       onSetup={() => { setSettings(false); setLinkSettings(false); setOnboarding(true) }} />}
-    {onboarding && !(settings && linkSettings) && <Onboarding t={t} locale={locale} onClose={closeOnboarding} loadingSample={loadingSample} onSample={() => void trySample()} onOpenPdf={() => fileRef.current?.click()} />}
+    {showGuide && <Onboarding t={t} locale={locale} onClose={closeOnboarding} loadingSample={loadingSample} onSample={() => void trySample()} onOpenPdf={() => fileRef.current?.click()} />}
   </div>
 }
