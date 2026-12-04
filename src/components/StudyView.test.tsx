@@ -21,7 +21,7 @@ it.each([
   const noop = () => {}
   const open = (paper: Paper) => act(() => render(
     <StudyView paper={paper} locale={locale} t={COPY[locale]} errorLabels={AI_ERROR_COPY[locale]}
-      onSettings={noop} onSetup={noop} onBack={noop} onMode={noop} />, container,
+      onSettings={noop} onSetup={noop} confirmAnalysis={() => true} onBack={noop} onMode={noop} />, container,
   ))
   const tree = () => container.querySelector('[data-panel="tree"] .panel-body')
 

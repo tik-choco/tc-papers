@@ -51,6 +51,7 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
   const [importFailures, setImportFailures] = useState<PdfImportFailure[]>([])
   const [importProgress, setImportProgress] = useState('')
   const importing = useRef(false)
+  const disclosures = useRef(new Set<string>())
   const [tick, setTick] = useState(0)
   const running = useRef(false)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -83,6 +84,14 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
     running.current = true
     void processPaper(next, locale).finally(() => { running.current = false; setTick(n => n + 1) })
   }, [papers, network.config, network.preferences, tick])
+
+  function confirmSharing(id: string, task: 'ocr' | 'review' | 'study') {
+    const key = task + ':' + id
+    if (disclosures.current.has(key)) return true
+    if (!window.confirm(task === 'ocr' ? t.confirmOcr : t.confirmTextAnalysis)) return false
+    disclosures.current.add(key)
+    return true
+  }
 
   function closeOnboarding() { markOnboardingDone(); setOnboarding(false) }
 
@@ -131,7 +140,7 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
         try {
           const { id, duplicate } = await importPdf(file, (done, total, ocr) => {
             setImportProgress(ocr ? t.progress.ocr(done + 1, total) : t.progress.scan(done, total))
-          })
+          }, id => confirmSharing(id, 'ocr'))
           if (duplicate && !fromViewer) setNotice(`${file.name}: ${t.duplicate}`)
           else firstId ||= id
         } catch (error) {
@@ -139,7 +148,11 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
         }
       }
       if (failures.length) showImportFailures(failures)
-      else if (files.length === 1 && firstId) select(firstId, fromViewer || !aiConfigured('review') ? 'study' : 'review')
+      else if (files.length === 1 && firstId) {
+        const paper = loadPapers().find(p => p.id === firstId)
+        const deferredOcr = paper?.scan?.ocrFailed && !paper.ocrError
+        select(firstId, fromViewer || deferredOcr || !aiConfigured('review') ? 'study' : 'review')
+      }
       const needsOcr = failures.some(({ error }) => error instanceof Error && error.message === 'NEEDS_OCR')
       if (needsOcr && !aiConfigured('ocr')) setOnboarding(true)
     } finally {
@@ -150,10 +163,13 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
 
   /** Starts the first review, or reviews again. */
   async function rerun(paper: Paper, ocrOnly = false) {
+    const rescan = Boolean(paper.scan?.ocrFailed && (ocrOnly || paper.state === 'error' || !paper.ocrError))
+    if (!ocrOnly && !paper.review && !confirmSharing(paper.id, 'review')) return
+    if ((ocrOnly || rescan) && !confirmSharing(paper.id, 'ocr')) return
     if (!aiConfigured(ocrOnly ? 'ocr' : 'review')) setOnboarding(true)
     // Retry resumes where it failed: a finished scan is kept and only the review runs again.
     // Pages whose OCR failed are rescanned; the others come from the scan checkpoint.
-    if ((ocrOnly || paper.state === 'error') && paper.scan?.ocrFailed) {
+    if (rescan) {
       const stored = await getPdf(paper.id).catch(() => undefined)
       if (stored) await storePdf({ ...stored, text: '' })
       patchPaper(paper.id, { state: 'queued', error: undefined, scan: undefined, ocrError: undefined, scanOnly: ocrOnly || undefined })
@@ -192,10 +208,12 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
     </header>
 
     <main class={studying ? 'wide' : ''}>
+      {selected && studying && selected.state === 'scanned' && !!selected.scan?.ocrFailed && !selected.ocrError &&
+        <button class="ghost" onClick={() => void rerun(selected, true)}>{t.startOcr}</button>}
       {selected && studying && !['queued', 'scanning', 'reviewing'].includes(selected.state) && (selected.ocrError || selected.error === 'NEEDS_OCR') &&
         <AiFailure error={selected.ocrError || 'NEEDS_OCR'} t={t} labels={errorLabels} onSettings={openOcrSettings}
           onRetry={() => void rerun(selected, true)} />}
-      {selected && studying ? <StudyView key={selected.id} paper={selected} errorLabels={errorLabels} onSettings={openSettings} onSetup={() => setOnboarding(true)} t={t} locale={locale} toolbarSlot={toolbarSlot} onBack={() => select('')} onMode={m => select(selected.id, m)} />
+      {selected && studying ? <StudyView key={selected.id} paper={selected} errorLabels={errorLabels} onSettings={openSettings} onSetup={() => setOnboarding(true)} confirmAnalysis={() => confirmSharing(selected.id, 'study')} t={t} locale={locale} toolbarSlot={toolbarSlot} onBack={() => select('')} onMode={m => select(selected.id, m)} />
         : selected ? <ReviewView key={selected.id} paper={selected} t={t} errorLabels={errorLabels} onSettings={openSettings} onOcrRetry={() => void rerun(selected, true)} onBack={() => select('')} onMode={m => select(selected.id, m)} onRerun={() => void rerun(selected, Boolean(selected.scanOnly && selected.ocrError && selected.state === 'error'))} onRemove={() => remove(selected)} /> : <>
         {lastOpened && <ul class="papers">
           <li><button onClick={() => select(lastOpened.paper.id, lastOpened.mode)}>

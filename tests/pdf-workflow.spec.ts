@@ -18,6 +18,7 @@ function reviewJson(quote: string) {
 }
 
 async function configureAi(page: Page) {
+  page.on('dialog', dialog => void dialog.accept())
   await page.addInitScript(api => localStorage.setItem('tc-shared-llm-config-v1', JSON.stringify({
     v: 1, providers: [{ id: 'test', label: 'Test', baseUrl: api, apiKey: 'test' }],
     presets: [{ id: 'model', label: 'Test model', providerId: 'test', model: 'fixture' }], defaultPresetId: 'model',

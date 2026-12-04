@@ -57,6 +57,7 @@ test('a scan with no readable OCR output opens the OCR task settings', async ({ 
       network: { roomId: '' }, updatedAt: new Date().toISOString(),
     }))
   }, api)
+  page.once('dialog', dialog => void dialog.accept())
   await page.route(api + '/chat/completions', route =>
     route.fulfill({ json: { choices: [{ message: { content: '[Page 1]' } }] } }),
   )

@@ -5,22 +5,28 @@ import { acceptPdf, deletePdf, saveScanCheckpoint, scanPdf, storePdf, type ScanO
 import { loadPapers, mutatePapers } from './store'
 
 /** Finish the first scan before the paper can appear in the library. */
-export async function importPdf(file: File, onProgress: ScanOptions['onProgress']): Promise<{ id: string; duplicate: boolean }> {
+export async function importPdf(file: File, onProgress: ScanOptions['onProgress'], confirmOcr: (id: string) => boolean): Promise<{ id: string; duplicate: boolean }> {
   const stored = await acceptPdf(file)
   const { id } = stored
   const exists = () => loadPapers().some(paper => paper.id === id)
   if (exists()) return { id, duplicate: true }
 
   const canOcr = aiConfigured('ocr')
+  let ocrDeclined = false
   const pages: (ScanPage | null)[] = []
   let ocrError: unknown
   const { text, title, scan } = await scanPdf(stored.blob, {
     ocr: canOcr ? ocrPage : undefined,
+    allowOcr: () => {
+      ocrDeclined = !confirmOcr(id)
+      return !ocrDeclined
+    },
     onOcrError: error => { ocrError ??= error },
     onProgress,
     onPage: (page, result) => { pages[page - 1] = result },
   })
-  if (!text.replace(/\[Page \d+\]|\s/g, '')) {
+  // A reader who declines OCR can still open the PDF and retry OCR later.
+  if (!ocrDeclined && !text.replace(/\[Page \d+\]|\s/g, '')) {
     if (!canOcr || classifyAiError(ocrError) === 'no-vision') throw new Error('NEEDS_OCR')
     throw ocrError ?? new Error('AI_NO_TEXT')
   }

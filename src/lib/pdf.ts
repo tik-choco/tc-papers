@@ -88,6 +88,8 @@ export async function openDocument(blob: Blob) {
 export interface ScanOptions {
   /** OCR one rendered page (JPEG data URL). Omit when no OCR model is available. */
   ocr?: (dataUrl: string, page: number) => Promise<string>
+  /** Ask once, when the first page that needs OCR is found. */
+  allowOcr?: () => boolean
   onOcrError?: (error: unknown) => void
   onProgress?: (done: number, total: number, ocr: boolean) => void
   /** Pages finished by an earlier, interrupted scan; these are reused instead of read again. */
@@ -100,7 +102,7 @@ export interface ScanOptions {
  * Text layer first; pages without one are rendered and OCR'd (same approach as tc-pdf-viewer,
  * but only for pages that need it). Output uses [Page N] markers so evidence can cite pages.
  */
-export async function scanPdf(blob: Blob, { ocr, onOcrError, onProgress, done = [], onPage }: ScanOptions = {}): Promise<{ text: string; title: string; scan: ScanInfo }> {
+export async function scanPdf(blob: Blob, { ocr, allowOcr, onOcrError, onProgress, done = [], onPage }: ScanOptions = {}): Promise<{ text: string; title: string; scan: ScanInfo }> {
   const task = await openDocument(blob)
   try {
     const doc = await task.promise
@@ -109,6 +111,7 @@ export async function scanPdf(blob: Blob, { ocr, onOcrError, onProgress, done = 
     const rawTitle = typeof info?.Title === 'string' ? info.Title.trim().replace(/[\u0000-\u001f]/g, ' ') : ''
     const title = rawTitle && !/^(untitled|document|microsoft word\s*-?)/i.test(rawTitle) ? rawTitle.slice(0, 500) : ''
     const total = Math.min(doc.numPages, MAX_PAGES)
+    let ocrAllowed: boolean | undefined
     let text = '', ocrPages = 0, ocrFailed = 0, scannedPages = 0
     for (let n = 1; n <= total && text.length < MAX_CHARS; n++) {
       const saved = done[n - 1]
@@ -124,7 +127,9 @@ export async function scanPdf(blob: Blob, { ocr, onOcrError, onProgress, done = 
       let pageText = content.items.map(item => 'str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : '').join('')
       const needsOcr = pageText.replace(/\s/g, '').length < MIN_PAGE_CHARS
       let final = !needsOcr
-      if (needsOcr && ocr) {
+      if (needsOcr && ocr && allowOcr) ocrAllowed ??= allowOcr()
+      if (needsOcr && ocrAllowed === false) ocrFailed++
+      if (needsOcr && ocr && ocrAllowed !== false) {
         onProgress?.(n - 1, total, true)
         const viewport = page.getViewport({ scale: 2 })
         const canvas = document.createElement('canvas')

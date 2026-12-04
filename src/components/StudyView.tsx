@@ -60,7 +60,7 @@ type Job = 'build' | 'ask' | 'translate' | 'tidy'
 
 const noneFresh = () => ({ nodes: new Set<string>(), edges: new Set<string>(), points: new Set<string>() })
 
-export function StudyView({ paper, t, errorLabels, onSettings, onSetup, locale, toolbarSlot, onBack, onMode }: { paper: Paper; t: CopyText; errorLabels: ErrorCopy; onSettings: () => void; onSetup: () => void; locale: Locale; toolbarSlot?: HTMLElement | null; onBack: () => void; onMode: (mode: Mode) => void }) {
+export function StudyView({ paper, t, errorLabels, onSettings, onSetup, confirmAnalysis, locale, toolbarSlot, onBack, onMode }: { paper: Paper; t: CopyText; errorLabels: ErrorCopy; onSettings: () => void; onSetup: () => void; confirmAnalysis: () => boolean; locale: Locale; toolbarSlot?: HTMLElement | null; onBack: () => void; onMode: (mode: Mode) => void }) {
   const study = paper.study
   const [selected, setSelected] = useState(study?.nodes[0]?.id || '')
   const [busy, setBusy] = useState<{ chars: number; job: Job } | null>(null)
@@ -139,6 +139,7 @@ export function StudyView({ paper, t, errorLabels, onSettings, onSetup, locale, 
   async function run(name: Job, job: (onText: (full: string) => void) => Promise<void>) {
     if (busy) return
     if (!aiConfigured('study')) { onSetup(); return }
+    if (!confirmAnalysis()) return
     setBusy({ chars: 0, job: name }); setFailure(null); setTidied(null)
     try { await job(full => setBusy({ chars: full.length, job: name })) }
     catch (error) { setFailure({ error: aiErrorDetails(error), retry: () => void run(name, job) }) }

@@ -140,6 +140,7 @@ test('opens an imported PDF before asking for a review connection', async ({ pag
   await expect(page).toHaveURL(paperUrl)
   await expect(firstPage).toBeVisible()
   await page.getByRole('tab', { name: 'Review' }).click()
+  page.once('dialog', dialog => void dialog.accept())
   await page.getByRole('button', { name: 'Start review' }).click()
   await expect(guide).toBeVisible()
   await closeSetup.click()
