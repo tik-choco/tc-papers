@@ -17,6 +17,9 @@ vi.mock('pdfjs-dist', async () => {
   return import('pdfjs-dist/legacy/build/pdf.mjs')
 })
 
+// Loading PDF.js and reopening a real document can exceed the default one-second wait in parallel runs.
+const wait = { timeout: 10_000 }
+
 let host: HTMLDivElement
 afterEach(() => {
   act(() => render(null, host))
@@ -24,7 +27,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it.each(['missing', 'unreadable'])('restores a %s PDF and keeps saved results after reopening', async unavailable => {
+it.each(['missing', 'unreadable'])('restores the %s PDF and keeps saved results after reopening', async unavailable => {
   vi.stubGlobal('Blob', NodeBlob)
   vi.stubGlobal('crypto', webcrypto)
   vi.stubGlobal('indexedDB', new IDBFactory())
@@ -60,34 +63,41 @@ it.each(['missing', 'unreadable'])('restores a %s PDF and keeps saved results af
 
   await act(async () => render(<App />, host))
   await act(async () => button(paper.title)!.click())
-  await vi.waitFor(() => expect(button('Replace PDF')).toBeDefined())
+  const unavailableMessage = COPY.en.errors[unavailable === 'missing' ? 'PDF_MISSING' : 'PDF_READ_FAILED']
+  await vi.waitFor(() => {
+    expect(host.textContent).toContain(unavailableMessage)
+    expect(button('Replace PDF')).toBeDefined()
+  }, wait)
   expect(host.textContent).toContain(results.review.summary)
   if (unavailable === 'unreadable') {
     await act(async () => button('Understand')!.click())
-    await vi.waitFor(() => expect(button('Replace PDF')).toBeDefined())
+    await vi.waitFor(() => {
+      expect(host.textContent).toContain(unavailableMessage)
+      expect(button('Replace PDF')).toBeDefined()
+    }, wait)
   }
   await choose()
   expect(localStorage.getItem(STORAGE_KEY)).toBe(saved)
   await choose(new File(['invalid'], paper.name, { type: 'application/pdf' }))
-  await vi.waitFor(() => expect(host.textContent).toContain(COPY.en.errors.PDF_INVALID))
+  await vi.waitFor(() => expect(host.textContent).toContain(COPY.en.errors.PDF_INVALID), wait)
   await choose(new File([pdfFixture('Different PDF')], paper.name, { type: 'application/pdf' }))
-  await vi.waitFor(() => expect(host.textContent).toContain(COPY.en.errors.PDF_MISMATCH))
+  await vi.waitFor(() => expect(host.textContent).toContain(COPY.en.errors.PDF_MISMATCH), wait)
   expect((await getPdf(id))?.blob.size).toBe(unavailable === 'missing' ? undefined : 'damaged'.length)
   expect(localStorage.getItem(STORAGE_KEY)).toBe(saved)
 
   await choose(new File([bytes], paper.name, { type: 'application/pdf' }))
   if (unavailable === 'missing') {
-    await vi.waitFor(() => expect(host.querySelector('a[href^="blob:"]')).toBeTruthy())
+    await vi.waitFor(() => expect(host.querySelector('a[href^="blob:"]')).toBeTruthy(), wait)
     await act(async () => button('Understand')!.click())
   }
-  await vi.waitFor(() => expect(host.querySelector('.pdf-page canvas')).toBeTruthy())
+  await vi.waitFor(() => expect(host.querySelector('.pdf-page canvas')).toBeTruthy(), wait)
   expect(location.hash).toContain(`paper=${id}`)
   await act(async () => render(null, host))
   await act(async () => render(<App />, host))
-  await vi.waitFor(() => expect(host.querySelector('.pdf-page canvas')).toBeTruthy())
+  await vi.waitFor(() => expect(host.querySelector('.pdf-page canvas')).toBeTruthy(), wait)
   expect(host.textContent).toContain(results.study.thesis)
   await act(async () => button('Review')!.click())
   expect(host.textContent).toContain(results.review.summary)
   expect(localStorage.getItem(STORAGE_KEY)).toBe(saved)
   expect(fetch).not.toHaveBeenCalled()
-})
+}, 30_000)
