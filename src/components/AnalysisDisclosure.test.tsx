@@ -45,6 +45,9 @@ const cases = [
   ['zh-CN', '开始评审', '使用 OCR 提取文本', /提取的文本.*所选的 AI 连接/, /页面图像.*所选的 OCR 连接/, /保存在此浏览器/],
 ] as const
 
+// Loading PDF.js and importing the first paper can take longer than vi.waitFor's 1s default when the full suite runs in parallel.
+const wait = { timeout: 10_000 }
+
 let host: HTMLDivElement
 afterEach(() => {
   act(() => render(null, host))
@@ -99,7 +102,7 @@ it.each(cases)('discloses review text and OCR images before sending in %s', asyn
       return accepted
     })
     await open(bytes)
-    await vi.waitFor(() => expect(button(label)).toBeDefined())
+    await vi.waitFor(() => expect(button(label)).toBeDefined(), wait)
     if (!imageOnly) await act(async () => button(label)!.click())
     expect(seen).toHaveLength(1)
     expect(seen[0]).toMatch(notice)
@@ -110,7 +113,7 @@ it.each(cases)('discloses review text and OCR images before sending in %s', asyn
 
     accepted = true
     await act(async () => button(label)!.click())
-    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1), wait)
     expect(seen).toHaveLength(2)
     const [target, messages] = send.mock.calls[0]!
     expect(target.baseUrl).toBe(connection)
@@ -118,6 +121,6 @@ it.each(cases)('discloses review text and OCR images before sending in %s', asyn
       image_url: expect.objectContaining({ url: 'data:image/jpeg;base64,fixture' }),
     }))
     else expect(messages[1]?.content).toContain(BODY[1])
-    await vi.waitFor(() => expect(loadPapers().find(paper => paper.id === id)?.state).toBe(imageOnly ? 'scanned' : 'done'))
+    await vi.waitFor(() => expect(loadPapers().find(paper => paper.id === id)?.state).toBe(imageOnly ? 'scanned' : 'done'), wait)
   }
-})
+}, 30_000)
