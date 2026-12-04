@@ -46,3 +46,27 @@ test('a PDF without a text layer offers settings and a sample', async ({ page })
   await expect(page.getByRole('tab', { name: 'Tasks', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('.papers li')).toHaveCount(0)
 })
+
+test('a scan with no readable OCR output opens the OCR task settings', async ({ page }) => {
+  const api = 'http://127.0.0.1:12345/v1'
+  await page.addInitScript(baseUrl => {
+    localStorage.setItem('tc-papers:onboarding-done', '1')
+    localStorage.setItem('tc-shared-llm-config-v1', JSON.stringify({
+      v: 1, providers: [{ id: 'test', label: 'Test', baseUrl, apiKey: 'test' }],
+      presets: [{ id: 'model', label: 'Test model', providerId: 'test', model: 'fixture' }], defaultPresetId: 'model',
+      network: { roomId: '' }, updatedAt: new Date().toISOString(),
+    }))
+  }, api)
+  await page.route(api + '/chat/completions', route =>
+    route.fulfill({ json: { choices: [{ message: { content: '[Page 1]' } }] } }),
+  )
+  await page.goto('/')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'scan.pdf', mimeType: 'application/pdf', buffer: pdfFixture('Scanned', [[]]),
+  })
+  await expect(page.getByRole('alert')).toContainText('No readable text was found.')
+  const settings = page.getByRole('button', { name: 'Open AI settings' })
+  await expect(settings).toBeVisible()
+  await settings.click()
+  await expect(page.getByRole('tab', { name: 'Tasks', exact: true })).toHaveAttribute('aria-selected', 'true')
+})

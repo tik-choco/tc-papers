@@ -16,6 +16,7 @@ export function AiFailure({ error, t, labels, onSettings, onRetry, paperId }: {
 }) {
   if (documentErrors.has(error)) return <>
     <p class="error-text" role="alert">{t.errors[error]}</p>
+    {error === 'AI_NO_TEXT' && <button type="button" class="ghost" onClick={onSettings}>{labels.settings}</button>}
     {paperId && canReplacePdf(error) && <ReplacePdf paperId={paperId} t={t} />}
   </>
   const kind = classifyAiError(error)

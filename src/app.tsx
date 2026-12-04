@@ -193,7 +193,7 @@ export function App({ initialVaultCode = null }: { initialVaultCode?: string | n
 
     <main class={studying ? 'wide' : ''}>
       {selected && studying && !['queued', 'scanning', 'reviewing'].includes(selected.state) && (selected.ocrError || selected.error === 'NEEDS_OCR') &&
-        <AiFailure error={selected.ocrError || 'NEEDS_OCR'} t={t} labels={errorLabels} onSettings={openSettings}
+        <AiFailure error={selected.ocrError || 'NEEDS_OCR'} t={t} labels={errorLabels} onSettings={openOcrSettings}
           onRetry={() => void rerun(selected, true)} />}
       {selected && studying ? <StudyView key={selected.id} paper={selected} errorLabels={errorLabels} onSettings={openSettings} onSetup={() => setOnboarding(true)} t={t} locale={locale} toolbarSlot={toolbarSlot} onBack={() => select('')} onMode={m => select(selected.id, m)} />
         : selected ? <ReviewView key={selected.id} paper={selected} t={t} errorLabels={errorLabels} onSettings={openSettings} onOcrRetry={() => void rerun(selected, true)} onBack={() => select('')} onMode={m => select(selected.id, m)} onRerun={() => void rerun(selected, Boolean(selected.scanOnly && selected.ocrError && selected.state === 'error'))} onRemove={() => remove(selected)} /> : <>

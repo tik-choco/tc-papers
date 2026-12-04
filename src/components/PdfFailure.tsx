@@ -13,10 +13,10 @@ export function PdfFailure({ failure, labels, actions, errors, sample, loadingSa
   const message = kind === 'unknown' && code !== 'UNKNOWN' && errors[code] || labels.messages[kind]
   return <div class="ai-failure">
     <p class="error-text" role="alert">{failure.name} · {message}</p>
-    {kind === 'needsOcr' ? <>
+    {kind === 'needsOcr' || code === 'AI_NO_TEXT' ? <>
       <button type="button" class="ghost" onClick={onSettings}>{actions.settings}</button>
       <button type="button" class="ghost" disabled={loadingSample} onClick={onSample}>{loadingSample ? sample.loading : sample.try}</button>
     </> : <button type="button" class="ghost" onClick={onChoose}>{kind === 'password' ? labels.unlock : labels.choose}</button>}
-    {kind === 'unknown' && <details><summary>{actions.details}</summary><pre>{String(failure.error)}</pre></details>}
+    {kind === 'unknown' && code !== 'AI_NO_TEXT' && <details><summary>{actions.details}</summary><pre>{String(failure.error)}</pre></details>}
   </div>
 }

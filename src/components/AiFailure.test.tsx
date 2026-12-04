@@ -20,3 +20,19 @@ it.each(['Failed to fetch', 'HTTP 429', 'AI_INVALID_RESPONSE'])('retries after %
     render(null, host)
   }
 })
+
+it('opens OCR settings when no readable text was found', () => {
+  const host = document.createElement('div')
+  const onOcrSettings = vi.fn()
+  const labels = AI_ERROR_COPY.en
+
+  render(<AiFailure error="AI_NO_TEXT" t={COPY.en} labels={labels} onRetry={vi.fn()} onSettings={onOcrSettings} />, host)
+  try {
+    const button = host.querySelector('button')
+    expect(button?.textContent).toBe(labels.settings)
+    button!.click()
+    expect(onOcrSettings).toHaveBeenCalledOnce()
+  } finally {
+    render(null, host)
+  }
+})
