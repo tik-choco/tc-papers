@@ -205,11 +205,44 @@ describe('output language', () => {
   })
 })
 
-it('exports the tree as Markdown', () => {
-  const md = studyToMarkdown('Paper', parseStory(story, 'm'), COPY.en.study.kinds)
-  expect(md).toContain('## Attention is quadratic（Problem）')
-  expect(md).toContain('- O(n²) memory (p.1)')
-  expect(md).toContain('→ addressed by LSH buckets')
+it('exports nested questions and page references in tidied order', () => {
+  const mapped = parseStory(JSON.stringify({
+    thesis: 'Sparse attention saves memory.',
+    nodes: [
+      { id: 'm', kind: 'method', label: 'Method', summary: 'Hash similar tokens.', points: ['Initial note'] },
+      { id: 'r', kind: 'result', label: 'Results', summary: 'Memory use fell.' },
+    ],
+    edges: [{ from: 'm', to: 'r', label: 'shows' }],
+  }), 'fixture')
+  const answered = applyAnswer(mapped, JSON.stringify({
+    nodeId: 'n1',
+    points: [{ text: 'Compare only likely pairs.', page: 2, children: [{ text: 'Use shared buckets.', page: 3 }] }],
+  }), { text: 'Which pairs count?', askedAt: '2026-01-01', model: 'fixture' }, 'n1').study
+  const [initial, answer] = answered.tree.n1!
+  const { study } = applyTidy(answered, JSON.stringify({ order: [{ nodeId: 'n1', ids: [answer!.id, initial!.id] }] }))
+
+  expect(studyToMarkdown('Paper', study, COPY.en.study.kinds)).toBe([
+    '# Paper',
+    '',
+    '> Sparse attention saves memory.',
+    '',
+    '## Method（Method）',
+    '',
+    'Hash similar tokens.',
+    '',
+    '- **Q1** Which pairs count?',
+    '- Compare only likely pairs. (p.2)',
+    '  - Use shared buckets. (p.3)',
+    '- Initial note',
+    '',
+    '→ shows Results',
+    '',
+    '## Results（Result）',
+    '',
+    'Memory use fell.',
+    '',
+    '',
+  ].join('\n'))
 })
 
 it('finds the node and bullets that contain a point', () => {

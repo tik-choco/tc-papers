@@ -3,7 +3,7 @@ import { act } from 'preact/test-utils'
 import { expect, it, vi } from 'vitest'
 import { App } from '../app'
 import { STORAGE_KEY } from '../lib/store'
-import { AI_ERROR_COPY, COPY } from '../copy'
+import { AI_ERROR_COPY, COPY, detectLocale } from '../copy'
 import { applyAnswer, parseStory } from '../lib/study'
 import type { Paper } from '../types'
 import { StudyView } from './StudyView'
@@ -43,6 +43,42 @@ it.each([
     expect(tree()?.textContent).not.toContain(afterMapping)
   } finally {
     act(() => render(null, container))
+  }
+})
+
+it.each([
+  ['en', 'Copy as Markdown', 'Copied', 'Method'],
+  ['ja', 'Markdown をコピー', 'コピーしました', '手法'],
+  ['zh-CN', '复制 Markdown', '已复制', '方法'],
+])('copies the understanding tree and confirms in %s', async (language, label, copied, kind) => {
+  const browserLanguage = vi.spyOn(navigator, 'language', 'get').mockReturnValue(language)
+  const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+  const locale = detectLocale()
+  const container = document.createElement('div')
+  const noop = () => {}
+  const study = parseStory('{"thesis":"A thesis","nodes":[{"kind":"method","label":"Method","summary":"A summary"}]}', 'fixture')
+  const { study: answered } = applyAnswer(study, '{"nodeId":"n1","points":[{"text":"An answer","page":2}]}',
+    { text: 'Why?', askedAt: '2026-01-01', model: 'fixture' }, 'n1')
+  const paper: Paper = { id: 'paper', name: 'paper.pdf', size: 1, title: 'Paper', addedAt: '2026-01-01', state: 'scanned', study: answered }
+
+  try {
+    act(() => render(
+      <StudyView paper={paper} locale={locale} t={COPY[locale]} errorLabels={AI_ERROR_COPY[locale]}
+        onSettings={noop} onSetup={noop} confirmAnalysis={() => true} onBack={noop} onMode={noop} />, container,
+    ))
+    const button = [...container.querySelectorAll('button')].find(button => button.textContent === label)
+    expect(button).toBeDefined()
+    await act(async () => { button!.click() })
+
+    expect(writeText).toHaveBeenCalledExactlyOnceWith([
+      '# Paper', '', '> A thesis', '', `## Method（${kind}）`, '', 'A summary', '',
+      '- **Q1** Why?', '- An answer (p.2)', '',
+    ].join('\n'))
+    expect(button?.querySelector('[role="status"]')?.textContent).toBe(copied)
+  } finally {
+    act(() => render(null, container))
+    browserLanguage.mockRestore()
+    writeText.mockRestore()
   }
 })
 

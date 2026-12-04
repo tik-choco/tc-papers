@@ -479,8 +479,14 @@ export function applyTranslation(study: Study, raw: string, lang: StudyLang): St
 
 export function studyToMarkdown(title: string, study: Study, labels: Record<StoryKind, string>): string {
   const lines = [`# ${title}`, '', `> ${study.thesis}`, '']
+  const questionsById = new Map(study.questions.map((q, i) => [q.id, { number: i + 1, text: q.text }]))
   const walk = (points: StudyPoint[], indent: string) => {
-    for (const p of points) { lines.push(`${indent}- ${p.text}${p.page ? ` (p.${p.page})` : ''}`); walk(p.children, indent + '  ') }
+    for (const [i, point] of points.entries()) {
+      const question = point.q && point.q !== points[i - 1]?.q ? questionsById.get(point.q) : undefined
+      if (question) lines.push(`${indent}- **Q${question.number}** ${question.text.replace(/\s+/g, ' ').trim()}`)
+      lines.push(`${indent}- ${point.text}${point.page ? ` (p.${point.page})` : ''}`)
+      walk(point.children, indent + '  ')
+    }
   }
   for (const node of study.nodes) {
     lines.push(`## ${node.label}（${labels[node.kind]}）`, '', node.summary, '')
