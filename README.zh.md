@@ -27,6 +27,8 @@
 
 ## 开发
 
+公开站点直接使用 `package-lock.json` 中固定的 `@tik-choco/mistlib` 和 `@tik-choco/mistlib-web` 版本，若安装的版本不同，部署会失败。如需更新，请提交新的 `package-lock.json`，并先在真实浏览器中确认保存、恢复和示例启动正常。
+
 ```sh
 npm install
 npm run dev

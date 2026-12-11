@@ -27,7 +27,7 @@ Reading suggestions setup and troubleshooting ([English](docs/reading-suggestion
 
 ## Development
 
-The mistlib web wrapper is installed from npm as `@tik-choco/mistlib-web`.
+The mistlib web wrapper is installed from npm as `@tik-choco/mistlib-web`. The deployed site uses exactly the `@tik-choco/mistlib` and `@tik-choco/mistlib-web` versions in `package-lock.json`, and the deploy fails if they differ. To update them, commit a new `package-lock.json` and check saving, restoring and the sample in a real browser first.
 
 ```sh
 npm install

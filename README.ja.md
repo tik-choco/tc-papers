@@ -27,6 +27,8 @@ tc アプリ共通の mistai 設定を使います（OpenAI 互換 API または
 
 ## 開発
 
+公開サイトには `package-lock.json` に固定された `@tik-choco/mistlib` と `@tik-choco/mistlib-web` の版がそのまま使われ、違う版が入るとデプロイは失敗します。更新するときは `package-lock.json` を変更してコミットし、保存・復元・サンプルの起動を実際のブラウザで確かめてください。
+
 ```sh
 npm install
 npm run dev
