@@ -350,5 +350,74 @@ test('PDFs from tc-pdf-viewer can be picked and open in understanding mode', asy
   await page.locator('.picker-list button', { hasText: 'viewer.pdf' }).click()
   await expect(page).toHaveURL(/mode=study/)
   await page.getByRole('button', { name: 'All papers' }).click()
-  await expect(page.locator('.papers li')).toHaveCount(1)
+  await expect(page.locator('.paper-list li')).toHaveCount(1)
+})
+
+/** Stores a PDF the way tc-pdf-viewer's savePdf does, from a separate page of the same origin. */
+async function seedViewerPdf(page: Page, name: string, text: string) {
+  const viewer = await page.context().newPage()
+  await viewer.goto('/manifest.webmanifest')
+  await viewer.evaluate(async ({ name, data }) => {
+    const mist = await import('/src/lib/mist.ts')
+    const lib = await import('/@id/@tik-choco/mistlib-web')
+    await mist.ensureMistStorage()
+    const cid = await lib.storage_add(name, new Uint8Array(data))
+    localStorage.setItem('mist_files_index', JSON.stringify([{ name, cid, folder: 'Default', createdAt: 1, updatedAt: 2 }]))
+  }, { name, data: [...pdfFixture(text)] })
+  await viewer.close()
+}
+
+/** Makes the real engine refuse configs the way mistlib 0.7.1 refuses `nostr_auto` (or refuse all of them). */
+async function rejectConfig(page: Page, condition: string) {
+  await page.route(/mistlib_wasm\.js/, async route => {
+    const response = await route.fetch()
+    const body = await response.text()
+    const patched = body.replace(/export function init_with_config\((\w+), (\w+)\) \{/, (head, _id, config) => `${head} if (${condition.replace('CONFIG', config)}) return false;`)
+    expect(patched).not.toBe(body)
+    await route.fulfill({ response, body: patched })
+  })
+}
+
+for (const engine of ['pinned', 'nostr_auto-rejecting'] as const) {
+  test(`a tc-pdf-viewer PDF opens in understanding mode without AI (${engine} engine)`, async ({ page }) => {
+    await page.context().route(url => url.hostname !== '127.0.0.1', route => route.abort())
+    await page.context().routeWebSocket(url => url.hostname !== '127.0.0.1', ws => ws.close())
+    await page.goto('/')
+    await seedViewerPdf(page, 'Sample.pdf', 'From the viewer')
+    const index = await page.evaluate(() => localStorage.getItem('mist_files_index'))
+    if (engine !== 'pinned') await rejectConfig(page, "CONFIG.includes('nostr_auto')")
+    await page.reload()
+    await page.getByRole('button', { name: 'Pick from tc-pdf-viewer' }).click()
+    await page.locator('.picker-list button', { hasText: 'Sample.pdf' }).click()
+    await expect(page).toHaveURL(/mode=study/, { timeout: 20_000 })
+    await expect(page.locator('.pdf-page canvas').first()).toBeVisible({ timeout: 20_000 })
+    await expect(page.locator('.textLayer')).toContainText('locality-sensitive hashing')
+    // tc-papers only reads the viewer's library, and its own copy survives a reload.
+    expect(await page.evaluate(() => localStorage.getItem('mist_files_index'))).toBe(index)
+    await page.reload()
+    await expect(page.locator('.textLayer')).toContainText('locality-sensitive hashing', { timeout: 20_000 })
+  })
+}
+
+test('a closed shared store is not reported as an unreadable PDF and leaves the library unchanged', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('input[type=file]').setInputFiles({ name: 'kept.pdf', mimeType: 'application/pdf', buffer: pdfFixture('Kept paper') })
+  await expect(page).toHaveURL(/mode=study/, { timeout: 20_000 })
+  await seedViewerPdf(page, 'Sample.pdf', 'From the viewer')
+  await rejectConfig(page, 'CONFIG')
+  await page.goto('/')
+  const papers = await page.evaluate(() => localStorage.getItem('tc-papers:reviews-v1'))
+  await page.getByRole('button', { name: 'Pick from tc-pdf-viewer' }).click()
+  await page.locator('.picker-list button', { hasText: 'Sample.pdf' }).click()
+
+  const alert = page.locator('.ai-failure')
+  await expect(alert).toContainText('The PDF itself is not the problem.')
+  await alert.locator('summary').click()
+  await expect(alert.locator('pre')).toContainText('rejected MistNode options')
+  expect(await page.evaluate(() => localStorage.getItem('tc-papers:reviews-v1'))).toBe(papers)
+  // Choosing the file directly does not need the shared store.
+  const chooser = page.waitForEvent('filechooser')
+  await alert.getByRole('button', { name: 'Choose another file' }).click()
+  await (await chooser).setFiles({ name: 'Sample.pdf', mimeType: 'application/pdf', buffer: pdfFixture('From the viewer') })
+  await expect(page.locator('.textLayer')).toContainText('locality-sensitive hashing', { timeout: 20_000 })
 })

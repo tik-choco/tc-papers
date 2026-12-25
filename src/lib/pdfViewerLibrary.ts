@@ -25,7 +25,8 @@ export function listViewerFiles(): ViewerFile[] {
 export function pdfViewerKnown(): boolean { return readAppManifest('tc-pdf-viewer') !== null || listViewerFiles().length > 0 }
 
 export async function loadViewerFile(file: ViewerFile): Promise<File> {
-  await ensureMistStorage()
+  // Not a problem with the PDF itself: keep the cause for the details, but report it as the shared store being closed.
+  try { await ensureMistStorage() } catch (cause) { throw new Error('VIEWER_STORAGE_UNAVAILABLE', { cause }) }
   let bytes: Uint8Array
   try { bytes = await storage_get(file.cid) } catch { throw new Error('VIEWER_FILE_MISSING') }
   const name = /\.pdf$/i.test(file.name) ? file.name : file.name + '.pdf'

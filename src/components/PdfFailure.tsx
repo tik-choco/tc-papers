@@ -10,6 +10,7 @@ export function PdfFailure({ failure, labels, actions, errors, sample, loadingSa
   const kind = classifyPdfError(failure.error)
   // Storage and viewer-library failures already have their own wording.
   const code = failure.error instanceof Error ? failure.error.message : ''
+  const cause = failure.error instanceof Error ? failure.error.cause : undefined
   const message = kind === 'unknown' && code !== 'UNKNOWN' && errors[code] || labels.messages[kind]
   return <div class="ai-failure">
     <p class="error-text" role="alert">{failure.name} · {message}</p>
@@ -17,6 +18,6 @@ export function PdfFailure({ failure, labels, actions, errors, sample, loadingSa
       <button type="button" class="ghost" onClick={onSettings}>{actions.settings}</button>
       <button type="button" class="ghost" disabled={loadingSample} onClick={onSample}>{loadingSample ? sample.loading : sample.try}</button>
     </> : <button type="button" class="ghost" onClick={onChoose}>{kind === 'password' ? labels.unlock : labels.choose}</button>}
-    {kind === 'unknown' && code !== 'AI_NO_TEXT' && <details><summary>{actions.details}</summary><pre>{String(failure.error)}</pre></details>}
+    {kind === 'unknown' && code !== 'AI_NO_TEXT' && <details><summary>{actions.details}</summary><pre>{String(failure.error)}{cause === undefined ? '' : '\n' + String(cause)}</pre></details>}
   </div>
 }
