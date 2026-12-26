@@ -8,13 +8,21 @@ Open your own PDF with selectable text to read it in Understanding mode without 
 
 Live: https://tik-choco.github.io/tc-papers/
 
+## Live site and known issue
+
+With no further development planned, we will keep the live site online as it is and leave the changes on `develop` out of `main`.
+
+**PDF imports from tc-pdf-viewer fail on the live site.** The fix is in commit `7693c96` on `develop`.
+
+As a workaround, try selecting the original PDF file directly in TC Papers. This workaround has not been verified on the live site.
+
 ## Features
 
 - **Sample paper**: [Open the sample in Understanding mode](https://tik-choco.github.io/tc-papers/#paper=sample&mode=study), or choose “Try a sample paper first” on the welcome screen, or close the guide and choose “Try a sample paper” in the empty library. You can explore a scored review and an Understanding graph and tree without uploading a PDF or configuring a connection.
 - **Review**: the AI rates six criteria (soundness, evidence, novelty, significance, clarity, reproducibility) with quotes from the paper. The final 0–100 score is computed locally, and ratings whose quotes can't be found in the text are pulled back toward neutral.
 - **Understanding mode**: turns the paper into a story graph (problem → method → result → …). Every question you ask adds its answer to an understanding tree, next to the PDF. When the tree gets messy, "Tidy" merges duplicates and fixes placement and order (and can be undone). Use “Copy as Markdown” to save the questions, answers, and page references in your notes.
 - **OCR**: image-only pages are read by an image-capable model.
-- **tc-pdf-viewer**: import PDFs you already have in tc-pdf-viewer.
+- **tc-pdf-viewer** (on `develop`) lets you import PDFs saved in tc-pdf-viewer.
 - **Local first**: PDFs and results stay in the browser, and results are backed up to tc-storage automatically.
 
 ## AI
